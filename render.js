@@ -108,6 +108,7 @@ class Draw3D{
  project(p){const a=this.camera(p);return a.z>.4?this.pix(a):null;}
  pix(p){return{x:this.cx+p.x*this.f/p.z,y:this.cy-p.y*this.f/p.z,z:p.z};}
  poly(points,color,immediate=false,depthOffset=0,stroke=null){
+  if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z)))return;
   let a=points.map(p=>this.camera(p)),b=[];
   for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length],pin=p.z>=.45,qin=q.z>=.45;
    if(pin)b.push(p);if(pin!==qin){const t=(.45-p.z)/(q.z-p.z);b.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:.45});}
@@ -190,13 +191,18 @@ class Draw3D{
   this.rect(-x-7,-z-5,x+7,z+5,-.09,shade(m.arena.turf[1],.82));
   // Continuous base under alternate mowing stripes: adjoining antialiased strips no longer expose seams.
   this.rect(-x,-z,x,z,0,m.arena.turf[0]);
-  for(let i=1;i<12;i+=2)this.rect(-x+i*x/6,-z,-x+(i+1)*x/6,z,.003,m.arena.turf[1]);
-  this.light(0,0,47,'#bdffd522');
-  if(m.arena.style==='city'){this.light(-x*.48,-z*.43,x*.62,'#ffc09134');this.light(x*.44,z*.54,x*.65,'#536aa326');}
-  if(m.arena.style==='port'||m.arena.style==='dockyard'){this.light(-x*.62,z*.40,x*.72,'#719dbb26');this.light(x*.56,-z*.52,x*.52,'#ecc09321');}
-  if(m.arena.style==='summit')this.light(x*.77,-z*.46,x*.74,'#dfe9c032');
-  if(m.arena.style==='alley')this.light(0,z*.43,x*.84,'#f6b77d42');
-  if(m.arena.style==='neon'){this.light(-27,-11,32,'#735dfe5a');this.light(29,-9,30,'#51aaff55');}
+  const stripes=this.low?6:14,step=2*x/stripes;
+  for(let i=1;i<stripes;i+=2)this.rect(-x+i*step,-z,-x+(i+1)*step,z,.003,m.arena.turf[1]);
+  if(!this.low){
+   this.light(0,0,x*1.25,'#d7ffe031');
+   this.light(-x*.81,z*.72,x*.76,'#233a4b67');
+   this.light(x*.75,-z*.72,x*.81,'#f8e3b82a');
+   if(m.arena.style==='city'){this.light(-x*.48,-z*.43,x*.62,'#ffc09134');this.light(x*.44,z*.54,x*.65,'#536aa326');}
+   if(m.arena.style==='port'||m.arena.style==='dockyard'){this.light(-x*.62,z*.40,x*.72,'#719dbb26');this.light(x*.56,-z*.52,x*.52,'#ecc09321');}
+   if(m.arena.style==='summit')this.light(x*.77,-z*.46,x*.74,'#dfe9c032');
+   if(m.arena.style==='alley')this.light(0,z*.43,x*.84,'#f6b77d42');
+   if(m.arena.style==='neon'){this.light(-x*.69,-z*.46,x*.81,'#735dfe5a');this.light(x*.74,-z*.38,x*.77,'#51aaff55');}
+  }
   const border=(x1,z1,x2,z2,w=.19)=>this.bar(v(x1,.038,z1),v(x2,.038,z2),w,cl,-999);
   border(-x,-z,x,-z);border(x,-z,x,z);border(x,z,-x,z);border(-x,z,-x,-z);border(0,-z,0,z);
   const ringWidth=clamp(this.f*.172/(this.project(v(0,.048,0))?.z||51),.83,2.1);
@@ -259,7 +265,7 @@ class Draw3D{
    for(let row=0;row<4;row++){
     const x=side*(rim+row*2.15), level=.78+row*1.03;
     this.box(x,-.25,0,2.1,level,P.z*2.8,shade(A.seats,row%2?.87:1.04));
-    for(let i=0;i<32;i+=this.low?2:1){
+    for(let i=0;i<(this.low?0:24);i++){
      if((i%11===5)||rng(i+row*32+side*7)>.71)continue;
      const z=(i-15.5)*(P.z/13),h=.39+rng(i+row*154)*.28,tone=[A.trim,'#c7c7b1','#698b96','#9cabd0','#d6857f'][Math.floor(rng(i+row*40+side)*5)];
      this.box(x,level-.21,z,.39,h,.38,tone);
@@ -294,7 +300,7 @@ class Draw3D{
    for(let i=0;i<10;i++){
     const x=-51+i*11.4;this.box(x,0,-48,1.1,23,1.3,'#47476e');
     this.box(x,18,-34,1.0,1.0,29,'#49416e');
-    for(let j=0;j<5;j++)this.box(x,17.75,-46+j*5.2,.23,.22,4.45,j%2?'#7b9cff':'#d99cff');
+    for(let j=0;j<5;j++)this.box(x,17.70,-46+j*5.2,.32,.24,4.51,j%2?'#7697e3':'#bc84d9');
    }
    this.box(0,21,-38,105,1.7,1.4,'#3b3e64');this.box(0,21.15,-37.15,105,.21,.21,'#b482fd');
   }
@@ -302,13 +308,14 @@ class Draw3D{
  }
  grandstand(m){
   const st=m.arena,P=m.field;
-  const rows=st.style==='summit'?4:6,N=this.low?28:m.n===7?72:62;
+  const rows=this.low?3:st.style==='summit'?4:6,N=this.low?0:m.n===7?52:46;
   for(let r=0;r<rows;r++){
-   const y=.44+r*.58,z=-P.z-3.7-r*1.14,span=P.x+3.3;
+   const scale=this.low?1.52:1,y=.44+r*.58*scale,z=-P.z-3.7-r*1.14*scale,span=P.x+3.3;
    // Break up long coplanar faces. A single whole-stadium slab used to flicker in front of nearby spectators.
    for(let block=0;block<8;block++){
     const width=span/4,x=-span+width*(block+.5);
     this.box(x,y-.27,z,width-.13,.27,1.06,r%2?shade(st.seats,.84):st.seats);
+    if(this.low)this.box(x,y-.048,z+.44,width-.39,.12,.17,st.accent+'60');
    }
    for(let i=0;i<N;i++){
     if(i%11===0||rng(i+r*117)<.19)continue;
@@ -316,8 +323,8 @@ class Draw3D{
     const projected=this.project(v(x,y+h*.55,z));if(!projected)continue;
     const density=this.f*h/projected.z;
     // Keep each silhouette coherent in motion; small distant spectators become broad muted color dashes.
-    const blend=ease(1.0,12,density),alpha=Math.round(mix(63,185,blend)).toString(16).padStart(2,'0');
-    const cl=['#b8beb9','#ad9980','#849eac','#ad8180',st.accent,'#536880'][Math.floor(rng(i*4+r*11)*6)];
+    const blend=ease(1.0,12,density),alpha=Math.round(mix(53,150,blend)).toString(16).padStart(2,'0');
+    const cl=['#a8b8b2','#ad9980','#849eac','#ad8180',st.accent,'#687f8c'][Math.floor(rng(i*4+r*11)*6)];
     const shortY=y+h*.64,wTop=w*.55;
     this.poly([v(x-w,y+.035,z),v(x+w,y+.035,z),v(x+w*.87,y+h*.63,z),v(x+wTop,shortY,z),v(x+wTop*.78,y+h,z),v(x-wTop*.78,y+h,z),v(x-wTop,shortY,z),v(x-w*.86,y+h*.63,z)],cl+alpha,false,-.035);
    }
@@ -397,7 +404,12 @@ class Draw3D{
   const foot=(x,y)=>v(x.x,Math.max(y,x.y),x.z);
   const ring=(x,y,w,d)=>rings[8].map(([co,si])=>pelvis(x+co*d,y,si*w));
   const part=(x,y,r1,r2,c)=>this.limb(x,y,r1*build,r2*build,c,6,.92,forward,-.005);
-  this.light(p.x,p.z,.72+.25*slide,'#051611bb');
+  if(this.low)this.disk(p.x,p.z,.52+.21*slide,.031,'#0e251d86');
+  else{
+   this.light(p.x,p.z,.92+.23*slide,'#051611b8');
+   const sideShadow=m.arena.style==='city'?.55:.31;
+   this.light(p.x+sideShadow,p.z+.22,.64,'#05161150');
+  }
   if(!preview&&m.active===p.id&&!ref)this.ring(p.x,p.z,1.02,1.02,0,tau,'#ecffbf',.125);
   for(const k of [-1,1]){
    const f=Math.sin(cycle)*k,b=Math.cos(cycle)*k,back=Math.max(0,-f),swing=k===(q.foot==='L'?-1:1)?kick:0;
@@ -500,7 +512,7 @@ class Draw3D{
   }
  }
  aimArrow(m){
-  if(!m.drill||m.drill.shot||m.drill.wait)return;
+  if(!m.drill||m.drill.shot||m.drill.wait||m.drill.series?.turn===1)return;
   const b=m.ball,targetX=m.field.x-.1,targetZ=m.drill.aim*(m.field.goal-.15),[dx,dz]=[targetX-b.x,targetZ-b.z];
   for(let i=0;i<12;i++){
    const j=i/13,k=j+.038;this.bar(v(b.x+dx*j,.06,b.z+dz*j),v(b.x+dx*k,.06,b.z+dz*k),.13,'#ecfff7',-999);

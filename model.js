@@ -1,6 +1,7 @@
 'use strict';
 (function(global){
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), norm=(x,z)=>{let l=Math.hypot(x,z)||1;return[x/l,z/l];};
+const Shootout=typeof module==='object'&&module.exports?require('./shootout.js'):global.LigaShootout;
 const Season=typeof module==='object'&&module.exports?require('./season.js'):global.LigaSeason;
 const Objectives=typeof module==='object'&&module.exports?require('./objectives.js'):global.LigaObjectives;
 const R=typeof module==='object'&&module.exports?require('./roster.js'):global.LigaRoster;
@@ -116,7 +117,7 @@ function changeLine(s,n,from,to){
  if(i>=0)a[i]=to;if(j>=0)a[j]=from;
  s.lineups[team]??={};s.lineups[team][n]=a;if(n===5)s.squad=a.slice();return true;
 }
-const isPractice=m=>['practice','penalty','freekick'].includes(typeof m==='string'?m:m.mode);
+const isPractice=m=>['practice','penalty','freekick','shootout'].includes(typeof m==='string'?m:m.mode);
 
 const clone=x=>JSON.parse(JSON.stringify(x));
 const KEY='pixel-liga.club.v1';
@@ -131,7 +132,7 @@ function load(raw){
  s.lang=v.lang==='en'?'en':'ru';
  if(Array.isArray(v.redeemedCodes))s.redeemedCodes=[...new Set(v.redeemedCodes.filter(code=>Object.hasOwn(R.promoCodes,code)))];
  if(v.drillTakers)for(const kind of ['penalty','freekick'])if(typeof v.drillTakers[kind]==='string'&&v.drillTakers[kind].length<48)s.drillTakers[kind]=v.drillTakers[kind];
- if(v.music){if(['kickoff','night','garage','arena'].includes(v.music.list))s.music.list=v.music.list;if(Number.isFinite(v.music.volume))s.music.volume=clamp(v.music.volume,0,1);}
+ if(v.music){if(['kickoff','night','garage','arena','synthwave','indie'].includes(v.music.list))s.music.list=v.music.list;if(Number.isFinite(v.music.volume))s.music.volume=clamp(v.music.volume,0,1);}
  s.freePack=v.freePack===true;s.testRedeemed=v.testRedeemed===true;
  if(v.lineups&&typeof v.lineups==='object')for(const [team,bySize] of Object.entries(v.lineups)){if(!teams[team]||!bySize)continue;s.lineups[team]={};for(const n of [3,5,7])if(Array.isArray(bySize[n]))s.lineups[team][n]=bySize[n].slice(0,n).map(x=>Number.isInteger(x)&&x>=0&&x<16?x:-1);}
  s.objectives=Objectives.load(v.objectives);s.summit=Season.load(v.summit);
@@ -154,14 +155,14 @@ function result(s,match,extra=0){if(!match.ended||match.abandoned||match.rewarde
 }
 function create(settings={},rng=Math.random){
  const cfg={...initial().config,...settings},mode=cfg.mode||'quick';
- if(mode==='street')cfg.format=3;if(['penalty','freekick'].includes(mode))cfg.format=5;
+ if(mode==='street')cfg.format=3;if(['penalty','freekick','shootout'].includes(mode))cfg.format=5;
  const n=cfg.format===3?3:cfg.format===7?7:5,field=n===3?streetField:n===7?sevenField:pitch;
  const home=teams[cfg.home],away=teams[cfg.away],formations=splitFormats(cfg);
  const shape=formations[(n===3?cfg.streetShape:n===7?cfg.sevenShape:cfg.shape)]||formations[0],diff=diffs[cfg.diff]||diffs[1],arena=getArena({...cfg,format:n});
  const kit=cfg.kit?.enabled?cfg.kit:null, human=kit?{...home,name:kit.club,abbr:kit.club.replace(/[^\p{L}\p{N}]/gu,'').slice(0,3).toUpperCase()||'МОЙ',home:kit.main,alt:kit.second,pattern:kit.pattern}:home;
  const colorDiff=(a,b)=>{const cs=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return Math.hypot(...cs(a).map((x,i)=>x-cs(b)[i]));};
  const awayColor=colorDiff(human.home,away.home)<113?(colorDiff(human.home,away.away)<95?'#ff8b67':away.away):away.home;
- const drill=mode==='penalty'||mode==='freekick'?{type:mode,aim:0,attempts:0,goals:0,streak:0,wait:0,shot:0,taker:cfg.drillTaker||null}:null;
+ const drill=['penalty','freekick','shootout'].includes(mode)?{type:mode==='shootout'?'penalty':mode,series:mode==='shootout'?Shootout.create():null,aim:0,attempts:0,goals:0,streak:0,wait:0,shot:0,taker:cfg.drillTaker||null}:null;
  const m={cfg,n,field,home:human,away,awayColor,arena,diff,shape,mode,drill,score:[0,0],scoring:[],goalLedger:{long:0,assisted:0,scorers:{}},players:[],ball:null,t:0,elapsed:0,phase:'intro',wait:2.6,message:'ПРИГОТОВЬСЯ',ended:false,active:n-1,rng,rewarded:false,charge:0,selectedAt:-9,whoLast:0,grace:0,shots:[0,0],possession:[0,0],onTarget:[0,0],fouls:[0,0],yellows:[0,0],reds:[0,0],passes:[0,0],complete:[0,0],xg:[0,0],saves:[0,0],corners:[0,0],tackles:[0,0],wonTackles:[0,0],ref:{x:-4,z:9,dir:0,signal:null,until:0},net:null};
  const generated=[line({config:cfg,squad:cfg.squad},n,cfg.home),line({config:cfg},n,cfg.away)];
  for(let side=0;side<2;side++)for(let i=0;i<n;i++){
@@ -180,22 +181,27 @@ function drillCandidates(m){
  const pool=roster(teams[m.cfg.home]),owned=(m.cfg.drillCards||[]).map(id=>cards.find(c=>c.id===id)).filter(Boolean);
  return [...pool,...owned];
 }
-function setDrillTaker(m,id){if(!m.drill||!drillCandidates(m).some(c=>c.id===id))return false;m.drill.taker=id;resetDrill(m);return true;}
+function setDrillTaker(m,id){if(!m.drill||m.drill.shot||m.drill.wait>0||m.drill.series?.turn===1||!drillCandidates(m).some(c=>c.id===id))return false;m.drill.taker=id;resetDrill(m);return true;}
 function resetDrill(m){
- const d=m.drill, p=m.players[m.n-1],k=m.players[m.n],pool=drillCandidates(m);
- const choice=pool.find(c=>c.id===d.taker)||pool.find(c=>c.id===p.profile.id)||pool[4];
- d.taker=choice.id;p.profile=choice;p.details=R.detailedStats?.(choice);p.native=choice;p.name=choice.name;p.rate=choice.rate;p.num=choice.num??m.cfg.kit?.number??9;
+ const d=m.drill,turn=d.series?.turn||0, p=m.players[turn===0?m.n-1:m.n*2-1],k=m.players[turn===0?m.n:0];
+ d.keeperId=k.id;
+ if(turn===0){
+  const pool=drillCandidates(m),choice=pool.find(c=>c.id===d.taker)||pool.find(c=>c.id===p.profile.id)||pool[4];
+  d.taker=choice.id;p.profile=choice;p.details=R.detailedStats?.(choice);p.native=choice;p.name=choice.name;p.rate=choice.rate;p.num=choice.num??m.cfg.kit?.number??9;
+ }
+
  for(const pl of m.players){pl.hidden=true;pl.vx=pl.vz=0;pl.jumpHeight=0;pl.dive=-5;pl.kick=-5;}
  p.hidden=k.hidden=false;p.x=d.type==='penalty'?28.5:17;p.z=d.type==='penalty'?0:-6.3;p.dir=0;k.x=m.field.x-1.15;k.z=0;k.dir=Math.PI;
  if(d.type==='freekick')for(let i=0;i<3;i++){const wall=m.players[m.n+1+i];wall.hidden=false;wall.x=p.x+8.8;wall.z=p.z*.6-1.15+i*.9;wall.dir=Math.PI;wall.markX=wall.x;wall.markZ=wall.z;}
- d.keeperGuess=m.rng()<.5?-1:1;d.keeperDelay=(d.type==='penalty'?.045:.11)+keeperReach(k.profile,m.diff.save).reaction*(.46+m.rng()*.55);
+ d.keeperGuess=d.series?Math.min(1,Math.floor(m.rng()*3)-1):m.rng()<.5?-1:1;d.keeperDelay=(d.type==='penalty'?.045:.11)+keeperReach(k.profile,m.diff.save).reaction*(.46+m.rng()*.55);
  d.keeperWait=.34+m.rng()*.55;d.committed=false;d.wallPlan=['hold','jump','rush'][Math.floor(clamp(m.rng(),0,.99999)*3)];
+ if(d.series)d.series.choice=0;
  m.active=p.id;m.phase='play';m.message='';m.net=null;d.shot=0;d.wait=0;d.aim=0;d.readyAt=m.t;
  m.lastAssist=null;
  m.ball={x:p.x+.50,y:.23,z:p.z,vx:0,vy:0,vz:0,owner:p.id,last:p.id,flight:'carry',target:null,lock:0,spin:0};
 }
 function drillResult(m,goal,reason){
- const d=m.drill;if(d.wait>0)return;d.attempts++;d.goals+=Number(goal);d.streak=goal?d.streak+1:0;d.wait=1.65;m.score=[d.goals,d.attempts];m.message=goal?'ГОЛ':reason;
+ const d=m.drill;if(d.wait>0)return;d.attempts++;d.goals+=Number(goal);d.streak=goal?d.streak+1:0;d.wait=1.65;if(d.series){Shootout.add(d.series,goal);m.score=d.series.score.slice();}else m.score=[d.goals,d.attempts];m.message=goal?'ГОЛ':reason;
 }
 function integrateBall(b,dt){
  const dx=b.vx*dt,dz=b.vz*dt,air=b.y>.235||b.vy>.05;b.x+=dx;b.z+=dz;
@@ -206,16 +212,24 @@ function integrateBall(b,dt){
  if(Math.hypot(dx,dz)>.0005)b.spin=((b.spin||0)+Math.hypot(dx,dz)*(air?.93:3.85))%(2*Math.PI);
 }
 function tickDrill(m,dt,controls){
- const d=m.drill,b=m.ball,field=m.field,k=m.players[m.n];m.elapsed+=dt;
+ const d=m.drill,b=m.ball,field=m.field,k=m.players[d.keeperId??m.n];m.elapsed+=dt;
  if(d.wait>0){
   integrateBall(b,dt);
   for(const p of m.players)if(p.jumpHeight>0)p.jumpHeight=Math.max(0,p.jumpHeight-dt*(2.15+p.jumpHeight*2));
 
   if(m.net&&b.x>field.x+2.9){b.x=field.x+2.9;b.vx*=-.23;b.vy*=.50;b.vz*=.57;}
   if(m.net&&Math.abs(b.z)>field.goal){b.z=Math.sign(b.z)*field.goal;b.vz*=-.35;}
-  d.wait-=dt;if(d.wait<=0)resetDrill(m);return;
+  d.wait-=dt;if(d.wait<=0){
+   if(d.series&&!Shootout.next(d.series)){m.ended=true;m.phase='end';return;}
+   resetDrill(m);
+  }return;
  }
  if(!d.shot){
+  if(d.series?.turn===1){
+   const key=Number(controls.z)||Number(controls.x)||0;
+   if(key)d.series.choice=Math.sign(key);
+   move(k,k.x,d.series.choice*.46,1.8,dt);return;
+  }
   d.aim=clamp(d.aim+(Number(controls.z)||Number(controls.x)||0)*dt*1.64,-1.15,1.15);
   const elapsed=m.t-d.readyAt,feint=Math.sin(elapsed*3.1)*.52;
   if(d.type==='penalty'&&elapsed>d.keeperWait){
@@ -231,9 +245,9 @@ function tickDrill(m,dt,controls){
  }
  if(d.committed){
   const reach=d.type==='penalty'?k.diveDir*field.goal*.83:projected*.84;
-  move(k,k.x,reach,keeperReach(k.profile,m.diff.save).run*m.diff.save,dt);
+  move(k,k.x,reach,keeperReach(k.profile,d.series?.turn===1?1:m.diff.save).run*(d.series?.turn===1?1.26:m.diff.save),dt);
  }
- for(const v of m.players){if(v.hidden||v.side===0)continue;
+ for(const v of m.players){if(v.hidden||v.side===(d.series?.turn||0))continue;
   if(!v.gk){
    if(d.wallPlan==='jump'){
     const phase=clamp((d.shot-.06)/.48,0,1);v.jumpHeight=Math.sin(phase*Math.PI)*.65;
@@ -243,10 +257,10 @@ function tickDrill(m,dt,controls){
    }
   }
   const t=clamp((v.x-x)/(b.x-x||1),0,1), xx=x+(b.x-x)*t, zz=z+(b.z-z)*t,yy=y+(b.y-y)*t;
-  const traits=v.gk?keeperReach(v.profile,m.diff.save):null,high=v.gk?traits.high:2.07+(v.jumpHeight||0),low=(v.jumpHeight||0)*.62;
+  const traits=v.gk?keeperReach(v.profile,d.series?.turn===1?1:m.diff.save):null,high=v.gk?traits.high:2.07+(v.jumpHeight||0),low=(v.jumpHeight||0)*.62;
   if(Math.hypot(xx-v.x,zz-v.z)<(v.gk?traits.reach:.46)&&yy<high&&yy>low){
    b.x=xx-.16;b.z=zz;b.y=Math.max(.24,yy);b.vx*=-.43;b.vz+=(Math.sign(zz-v.z)||1)*(v.gk?3.8:3.1);b.vy=Math.abs(b.vy)*.38+1.6;
-   if(v.gk){v.dive=m.t;v.diveDir=Math.sign(zz-v.z)||d.keeperGuess;v.divePower=clamp(Math.abs(zz-v.z)/traits.reach,.25,1);m.saves[1]++;}
+   if(v.gk){v.dive=m.t;v.diveDir=Math.sign(zz-v.z)||d.keeperGuess;v.divePower=clamp(Math.abs(zz-v.z)/traits.reach,.25,1);m.saves[v.side]++;}
    drillResult(m,false,v.gk?'СЕЙВ':'СТЕНКА');return;
   }
  }
@@ -378,7 +392,19 @@ function action(m,type,mx=0,mz=0,value=.65){
  if(m.ended||m.phase!=='play')return false;
  if(m.drill){
   if(type!=='shot'||m.drill.shot||m.drill.wait)return false;
-  const p=m.players[m.active],d=m.drill,charge=clamp(value,.21,1),skill=(d.type==='freekick'?p.details?.pass?.freeKickAccuracy:p.details?.shot?.penalties)??p.profile.shot;
+  const p=m.players[m.active],d=m.drill;
+  if(d.series?.turn===1){
+   if(mx||mz)d.series.choice=Math.sign(mz||mx);
+   d.keeperGuess=d.series.choice;d.keeperDelay=.035;
+   const zone=Math.min(1,Math.floor(m.rng()*3)-1),skill=p.details?.shot?.penalties??p.profile.shot;
+   const difficulty=Math.max(0,Number(m.cfg.diff)||0);
+   const loose=m.rng() < .22-(skill-55)*.002-difficulty*.013;
+   const spread=(m.rng()-.5)*(.57+(100-skill)*.019),z=loose?(zone||1)*(m.field.goal+.56)+spread:zone*(m.field.goal*.53)+spread;
+   const power=28+skill*.047+difficulty*.7,loft=2.5+m.rng()*2.2;
+   markShot(m,p,m.field.x+.35,z,power,loft);release(m,p,m.field.x+.35,z,power,loft);
+   d.shot=.001;return true;
+  }
+  const charge=clamp(value,.21,1),skill=(d.type==='freekick'?p.details?.pass?.freeKickAccuracy:p.details?.shot?.penalties)??p.profile.shot;
   const tz=d.aim*(m.field.goal-.15)+(m.rng()-.5)*(100-skill)*.014;
   const power=21+charge*15+skill*.078,loft=d.type==='freekick'?5.0+8.1*charge+skill*.014:.35+6.6*charge;
   markShot(m,p,m.field.x+.35,tz,power,loft);release(m,p,m.field.x+.35,tz,power,loft);
@@ -535,6 +561,6 @@ function tick(m,dt,controls={}){
   if(Math.hypot(cp.x-b.x,cp.z-b.z)>Math.hypot(np.x-b.x,np.z-b.z)+7)m.active=np.id;
  }
 }
-const api={Season,Objectives,pitch,teams,stadiums,shapes,streetShapes,sevenShapes,arenas,getArena,cameraIds,diffs,cards,prices,KEY,initial,load,pack,equip,result,create,tick,action,clamp,reset,roster,line,changeLine,splitFormats,isPractice,resetDrill,drillCandidates,setDrillTaker,fieldRole,keeperTraits,keeperReach,expectedGoal};
+const api={Shootout,Season,Objectives,pitch,teams,stadiums,shapes,streetShapes,sevenShapes,arenas,getArena,cameraIds,diffs,cards,prices,KEY,initial,load,pack,equip,result,create,tick,action,clamp,reset,roster,line,changeLine,splitFormats,isPractice,resetDrill,drillCandidates,setDrillTaker,fieldRole,keeperTraits,keeperReach,expectedGoal};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.LIGA=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

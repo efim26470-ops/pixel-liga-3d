@@ -12,6 +12,11 @@
  const roles=['GK','GK','GK','DF','DF','DF','DF','DF','DF','MF','MF','MF','MF','MF','FW','FW','FW','FW','FW'];
  const LEAGUES=Object.freeze([{id:'metro',ru:'Столичная лига',en:'Metro League'},{id:'coast',ru:'Береговая лига',en:'Coastal League'}]);
  const TACTICS=Object.freeze(['balanced','press','counter']);
+ const FORMATIONS=Object.freeze({
+  '433':Object.freeze({name:'4–3–3',roles:Object.freeze(['GK','DF','DF','DF','DF','MF','MF','MF','FW','FW','FW']),attack:.10,defense:0}),
+  '442':Object.freeze({name:'4–4–2',roles:Object.freeze(['GK','DF','DF','DF','DF','MF','MF','MF','MF','FW','FW']),attack:.02,defense:.11}),
+  '352':Object.freeze({name:'3–5–2',roles:Object.freeze(['GK','DF','DF','DF','MF','MF','MF','MF','MF','FW','FW']),attack:.14,defense:-.11})
+ });
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function seed(s){let x=2166136261;for(const c of String(s))x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0;}
  function number(s,n){return seed(s)%n;}
@@ -45,7 +50,7 @@
  const clampMoney=x=>Math.round(clamp(Number(x)||0,0,5000000000));
  function create(clubId){
   if(!clubLookup[clubId])return null;
-  return {version:1,clubId,season:START,round:0,tactic:'balanced',budgets:{},rosters:{},boosts:{},training:{},runs:[],ledger:[],past:[],last:null};
+  return {version:1,clubId,season:START,round:0,tactic:'balanced',formation:'433',starters:Array(11).fill(null),excluded:[],fitness:{},appearances:{},budgets:{},rosters:{},boosts:{},training:{},runs:[],ledger:[],past:[],last:null};
  }
  function load(raw){
   if(typeof raw!=='string')return null;try{
@@ -64,6 +69,20 @@
     }
    }
    for(const c of clubs)if(!s.rosters[c.id]&&originalRosters[c.id].some(x=>accepted.has(x)))return null; // Reject encroachment into an untouched club.
+   if(typeof obj.formation==='string'&&Object.hasOwn(FORMATIONS,obj.formation))s.formation=obj.formation;
+   const ours=new Set(rosterIds(s,s.clubId)), formation=FORMATIONS[s.formation], picked=new Set();
+   if(Array.isArray(obj.starters))s.starters=s.starters.map((_,i)=>{
+    const id=obj.starters[i],p=ours.has(id)?lookPlayer(id):null;
+    if(!p||picked.has(id)||!fitSlot(p.role,formation.roles[i]))return null;
+    picked.add(id);return id;
+   });
+   if(Array.isArray(obj.excluded)){
+    for(const id of obj.excluded)if(ours.has(id)&&!s.excluded.includes(id)&&!picked.has(id)&&eligibleExclusion(s,id))s.excluded.push(id);
+   }
+   for(const id of ours){
+    if(Number.isFinite(obj.fitness?.[id]))s.fitness[id]=clamp(Math.round(obj.fitness[id]),35,100);
+    if(Number.isFinite(obj.appearances?.[id]))s.appearances[id]=clamp(Math.round(obj.appearances[id]),0,ROUNDS);
+   }
    for(const [id,delta] of Object.entries(obj.boosts||{}))if(lookPlayer(id)&&Number.isFinite(delta))s.boosts[id]=clamp(Math.floor(delta),0,99);
    for(const [id,week] of Object.entries(obj.training||{}))if(lookPlayer(id)&&Number.isFinite(week))s.training[id]=clamp(Math.floor(week),0,(START+30)*100+ROUNDS);
    const max=clamp(Math.round(Number(obj.round)||0),0,ROUNDS),games=Array.isArray(obj.runs)?obj.runs:[];
@@ -108,30 +127,101 @@
   const p=lookPlayer(id);if(!p)return null;
   return {...p,rating:Math.min(p.potential,p.rating+(s.boosts[id]||0)),age:p.age+Math.max(0,s.season-p.baseYear)};
  }
- function clubStrength(s,id){
-  const players=squad(s,id), wanted={GK:1,DF:4,MF:3,FW:3};
-  const picks=Object.keys(wanted).flatMap(role=>players.filter(x=>x.role===role).sort((a,b)=>b.rating-a.rating).slice(0,wanted[role]));
-  if(picks.length<11)for(const p of players.sort((a,b)=>b.rating-a.rating))if(picks.length<11&&!picks.some(x=>x.id===p.id))picks.push(p);
-  return picks.length?picks.reduce((n,x)=>n+x.rating,0)/picks.length:58;
+ const fitSlot=(actual,expected)=>(actual==='GK')===(expected==='GK');
+ function formationInfo(s){return FORMATIONS[s.formation]||FORMATIONS['433'];}
+ function eligibleExclusion(s,id){
+  const pool=squad(s).filter(p=>p.id!==id&&!(s.excluded||[]).includes(p.id));
+  return pool.filter(p=>p.role==='GK').length>=1&&pool.filter(p=>p.role!=='GK').length>=10;
  }
+ function exclude(s,id){
+  if(!rosterIds(s,s.clubId).includes(id))return false;
+  const found=s.excluded.indexOf(id);
+  if(found!==-1){s.excluded.splice(found,1);return true;}
+  if(!eligibleExclusion(s,id))return false;
+  s.excluded.push(id);s.starters=s.starters.map(x=>x===id?null:x);return true;
+ }
+ function pickStarter(s,slot,id){
+  if(!Number.isInteger(slot)||slot<0||slot>=11)return false;
+  if(id===null){s.starters[slot]=null;return true;}
+  const p=rosterIds(s,s.clubId).includes(id)?lookPlayer(id):null,roles=formationInfo(s).roles;
+  if(!p||s.excluded.includes(id)||!fitSlot(p.role,roles[slot]))return false;
+  const old=s.starters.indexOf(id),out=s.starters[slot];
+  if(old>=0&&old!==slot)s.starters[old]=out;
+  s.starters[slot]=id;return true;
+ }
+ function setFormation(s,id){
+  if(!Object.hasOwn(FORMATIONS,id))return false;
+  if(s.formation!==id){s.formation=id;s.starters=Array(11).fill(null);}
+  return true;
+ }
+ function autoLineup(s){s.starters=Array(11).fill(null);s.excluded=[];return true;}
+ const condition=(s,id)=>s.fitness?.[id]??100;
+ const gamesStarted=(s,id)=>s.appearances?.[id]??0;
+ function lineup(s,id=s.clubId){
+  const own=id===s.clubId,shape=own?formationInfo(s):FORMATIONS['433'];
+  const players=squad(s,id).filter(p=>!own||!(s.excluded||[]).includes(p.id)),used=new Set();
+  const out=shape.roles.map((slot,i)=>{
+   const p=own&&s.starters?.[i]?players.find(x=>x.id===s.starters[i]&&fitSlot(x.role,slot)&&!used.has(x.id)):null;
+   if(p)used.add(p.id);
+   return {slot,player:p,manual:!!p};
+  });
+  const val=(p,slot)=>p.rating-(p.role===slot?0:8)-(own?(100-condition(s,p.id))*.21:0);
+  for(const entry of out)if(!entry.player){
+   const best=players.filter(p=>!used.has(p.id)&&fitSlot(p.role,entry.slot)).sort((a,b)=>val(b,entry.slot)-val(a,entry.slot)||a.id.localeCompare(b.id))[0]||null;
+   if(best){entry.player=best;used.add(best.id);}
+  }
+  return out.map(({slot,player,manual})=>({slot,player,manual,fit:player?.role===slot,fitness:player&&own?condition(s,player.id):100,effective:player?val(player,slot):44}));
+ }
+ function teamMetrics(s,id=s.clubId){
+  const xi=lineup(s,id), avg=seq=>seq.reduce((n,x)=>n+x.effective,0)/seq.length;
+  const familiar=s.round?xi.reduce((a,x)=>a+Math.min(1,gamesStarted(s,x.player?.id)/Math.min(s.round,6)),0)/11:.42;
+  const mismatch=xi.filter(x=>!x.fit).length, own=id===s.clubId;
+  const chemistry=own?Math.round(clamp(78+18*familiar-mismatch*5,25,99)):89;
+  return {rating:avg(xi),chemistry,fitness:Math.round(xi.reduce((n,x)=>n+x.fitness,0)/xi.length),
+   attack:avg(xi.filter(x=>x.slot==='FW'))*.68+avg(xi.filter(x=>x.slot==='MF'))*.32,
+   defense:avg(xi.filter(x=>x.slot==='DF'))*.72+avg(xi.filter(x=>x.slot==='GK'))*.28};
+ }
+ function clubStrength(s,id){return teamMetrics(s,id).rating;}
  function poisson(lambda,random){
   const limit=Math.exp(-clamp(lambda,.17,4.2));let product=1,n=0;
   while(product>limit&&n<12){product*=Math.max(Number.MIN_VALUE,random());n++;}
   return n-1;
  }
- function simulation(s,home,away,round){
-  const draw=rng('fixture|'+s.season+'|'+round+'|'+home+'|'+away),a=clubStrength(s,home),b=clubStrength(s,away);
-  const plan=home===s.clubId?s.tactic:away===s.clubId?s.tactic:'balanced',side=home===s.clubId?1:-1;
-  let homeMean=1.48+(a-b)*.065,awayMean=1.29+(b-a)*.065;
-  if(plan==='press'){homeMean+=side===1?.26:.15;awayMean+=side===1?.15:.26;}
-  if(plan==='counter'){homeMean+=side===1?.015:-.15;awayMean+=side===1?-.15:.015;}
-  return [poisson(homeMean,draw),poisson(awayMean,draw)];
+ function expected(s,home,away,metrics=null){
+  const a=metrics?.[home]||teamMetrics(s,home),b=metrics?.[away]||teamMetrics(s,away);
+  const ownHome=home===s.clubId,ownAway=away===s.clubId,own=ownHome?a:ownAway?b:null,other=ownHome?b:a;
+  const tactical=s.tactic,shape=formationInfo(s);
+  let homeMean=1.48+(a.attack-b.defense)*.050+(a.rating-b.rating)*.021+(a.chemistry-b.chemistry)*.007;
+  let awayMean=1.29+(b.attack-a.defense)*.050+(b.rating-a.rating)*.021+(b.chemistry-a.chemistry)*.007;
+  if(own){
+   let attack=shape.attack,defense=shape.defense;
+   if(tactical==='press'){attack+=.23+(own.fitness-84)*.012;defense-=.11+(100-own.fitness)*.005;}
+   if(tactical==='counter'){attack+=other.attack>=own.attack?.19:.035;defense+=.17;}
+   if(ownHome){homeMean+=attack;awayMean-=defense;}else{awayMean+=attack;homeMean-=defense;}
+  }
+  return [clamp(homeMean,.17,4.2),clamp(awayMean,.17,4.2)];
+ }
+ function simulation(s,home,away,round,metrics){
+  const draw=rng('fixture|'+s.season+'|'+round+'|'+home+'|'+away),[a,b]=expected(s,home,away,metrics);
+  return [poisson(a,draw),poisson(b,draw)];
+ }
+ function rotateCondition(s,xi){
+  const used=new Set(xi.map(x=>x.player?.id)),stress=s.tactic==='press'?10:s.tactic==='counter'?5:7;
+  for(const id of rosterIds(s,s.clubId)){
+   if(used.has(id)){
+    const p=lookPlayer(id),load=p.role==='GK'?2:stress;
+    s.fitness[id]=clamp(condition(s,id)-load,45,100);
+    s.appearances[id]=gamesStarted(s,id)+1;
+   }else s.fitness[id]=clamp(condition(s,id)+13,45,100);
+  }
  }
  function mutateCash(s,id,amount){s.budgets[id]=clampMoney(budget(s,id)+amount);}
  function journal(s,type,amount,id=null){s.ledger.unshift({type,id,amount,season:s.season,round:s.round});if(s.ledger.length>30)s.ledger.length=30;}
  function advance(s){
   if(!s||s.round>=ROUNDS)return null;
-  const round=s.round+1,f=fixtures(round),scores=f.map(([a,b])=>simulation(s,a,b,round)),i=f.findIndex(x=>x.includes(s.clubId));
+  const round=s.round+1,f=fixtures(round),xi=lineup(s),metrics=Object.fromEntries(clubs.map(c=>[c.id,teamMetrics(s,c.id)]));
+  const scores=f.map(([a,b])=>simulation(s,a,b,round,metrics)),i=f.findIndex(x=>x.includes(s.clubId));
+  rotateCondition(s,xi);
   s.runs.push(scores);s.round=round;
   const [home,away]=f[i],score=scores[i], [a,b]=home===s.clubId?score:[score[1],score[0]];
   const reward=(home===s.clubId?175000:110000)+(a>b?65000:a===b?35000:0);
@@ -156,7 +246,7 @@
   const own=ranks.find(r=>r.club.id===s.clubId);
   s.past.unshift({season:s.season,position:own.position,pts:own.pts});if(s.past.length>10)s.past.length=10;
   for(const x of ranks){const prize=(21-x.position)*340000+1500000;mutateCash(s,x.club.id,prize);if(x.club.id===s.clubId)journal(s,'season',prize);}
-  s.season++;s.round=0;s.runs=[];s.last=null;return true;
+  s.season++;s.round=0;s.runs=[];s.last=null;s.fitness={};s.appearances={};return true;
  }
  function roundFixtures(s,round,league){
   if(!calendars[league])return [];
@@ -179,7 +269,9 @@
  }
  function canDepart(s,c,id){
   const ids=rosterIds(s,c),p=lookPlayer(id);
-  return p&&ids.length>MIN&&ids.includes(id)&&(p.role!=='GK'||ids.filter(x=>lookPlayer(x)?.role==='GK').length>2);
+  if(!p||ids.length<=MIN||!ids.includes(id))return false;
+  const others=ids.filter(x=>x!==id).map(lookPlayer),after=others.filter(x=>c!==s.clubId||!s.excluded.includes(x.id));
+  return others.filter(x=>x?.role==='GK').length>=2&&after.filter(x=>x?.role!=='GK').length>=10&&after.some(x=>x?.role==='GK');
  }
  function market(s,role='all',sort='affordable'){
   const offers=[];
@@ -206,6 +298,7 @@
  function sell(s,id){
   const b=saleOffer(s,id);if(!b)return false;
   s.rosters[s.clubId]=rosterIds(s,s.clubId).filter(x=>x!==id);
+  s.starters=s.starters.map(x=>x===id?null:x);s.excluded=s.excluded.filter(x=>x!==id);delete s.fitness[id];delete s.appearances[id];
   s.rosters[b.club.id]=[...rosterIds(s,b.club.id),id];
   mutateCash(s,s.clubId,b.price);mutateCash(s,b.club.id,-b.price);journal(s,'sell',b.price,id);return true;
  }
@@ -231,5 +324,5 @@
   s.boosts[id]=(s.boosts[id]||0)+1;s.training[id]=s.season*100+s.round;
   mutateCash(s,s.clubId,-cost);journal(s,'training',-cost,id);return true;
  }
- return Object.freeze({KEY,START,ROUNDS,MIN,MAX,clubs,clubLookup,leagues:LEAGUES,tactics:TACTICS,create,load,fixtures,date,budget,squad,viewPlayer,clubStrength,advance,standings,seasonNext,calendar,roundFixtures,price,market,buy,sell,saleOffer,academy,promote,trainingCost,develop});
+ return Object.freeze({KEY,START,ROUNDS,MIN,MAX,clubs,clubLookup,leagues:LEAGUES,tactics:TACTICS,formations:FORMATIONS,create,load,fixtures,date,budget,squad,viewPlayer,clubStrength,teamMetrics,expected,lineup,pickStarter,setFormation,exclude,autoLineup,condition,gamesStarted,advance,standings,seasonNext,calendar,roundFixtures,price,market,buy,sell,saleOffer,academy,promote,trainingCost,develop});
 });

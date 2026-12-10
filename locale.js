@@ -3,6 +3,12 @@
 })(globalThis,function(){
  'use strict';
  const phrases=`
+Серия пенальти|Penalty Shootout
+Тренировка пенальти|Penalty Practice
+По пять ударов против ИИ. При ничьей — дополнительные пары.|Five kicks each against the CPU, then sudden death if tied.
+Табло серии пенальти|Penalty shootout scoreboard
+Центр|Centre
+
 СЕЗОН 06|SEASON 06
 СЕЗОН 06 / 3D|SEASON 06 / 3D
 ПИКСЕЛЬНАЯ ЛИГА / 08 АРЕН / СЕЗОН 06|PIXEL LEAGUE / 08 VENUES / SEASON 06

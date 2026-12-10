@@ -64,10 +64,10 @@
  const rating=card=>{const keyList=roleName(card?.role)==='ВР'?keeperKeys:statKeys;const group=keyList===keeperKeys?card?.gk:card;return keyList.every(k=>Number.isFinite(group?.[k]))?avg(group,keyList):profile(card||{}).rate;};
  // Calibrate generated profiles without reducing a specialist to six similar
  // numbers. Higher/lower stats keep their relative advantage when possible.
- function center(stats,keys,target){
+ function center(stats,keys,target,desiredSum){
   const copy={...stats};
   if(!Number.isFinite(target))return copy;
-  const goal=bounded(target,1,99)*keys.length;
+  const goal=Number.isFinite(desiredSum)?desiredSum:bounded(target,1,99)*keys.length;
   let delta=goal-keys.reduce((n,k)=>n+copy[k],0);
   while(delta){
    const sign=Math.sign(delta);
@@ -219,10 +219,12 @@
       -(explicitWeak===k?7:0);
     return [k,bounded(anchor+deviation,1,99)];
    }));
-   // Keep secondary metrics around their headline player ability. At the cap
-   // use slight headroom so that a sprint 99 needn't imply acceleration 99.
-   const adjusted=rare?anchor:anchor>=98?anchor-(g==='pace'?2:3):anchor;
-   out[g]=Object.freeze(center(details,keys,adjusted));
+   // Preserve the closest integer total whose rounded mean matches the
+   // headline. Near the upper cap, that still allows a 98 and a 99 to
+   // contribute to 99 pace (98.5), without changing the catalog's OVR.
+   const n=keys.length,raw=keys.reduce((sum,k)=>sum+details[k],0);
+   const low=Math.max(n,Math.ceil(n*(anchor-.5))),high=Math.min(n*99,Math.ceil(n*(anchor+.5))-1);
+   out[g]=Object.freeze(center(details,keys,anchor,clamp(raw,low,high)));
   }
   if(p.gk){
    const stat=p.gk;
@@ -244,6 +246,27 @@
  function detailValue(card,group,key){
   const value=detailedStats(card)?.[group]?.[key];
   return Number.isFinite(value)?value:null;
+ }
+ // Public recomputation used by menus and reward cards. Additional keeper
+ // attributes such as high claims are not part of the six standard GK stats.
+ function summarizeDetails(details,position){
+  const role=roleName(position),summary={role};
+  for(const g of statKeys){
+   const keys=Object.keys(detailGroups[g].keys),group=details?.[g];
+   if(!keys.every(k=>Number.isFinite(group?.[k])))return null;
+   summary[g]=avg(group,keys);
+  }
+  if(role==='ВР'){
+   const source=details?.goalkeeping;
+   if(!keeperKeys.every(k=>Number.isFinite(source?.[k])))return null;
+   summary.gk=Object.fromEntries(keeperKeys.map(k=>[k,source[k]]));
+   summary.rate=avg(summary.gk,keeperKeys);
+  }else summary.rate=avg(summary,statKeys);
+  return summary;
+ }
+ function ratingFromDetails(card){
+  const p=profile(card||{});
+  return summarizeDetails(detailedStats(card),p.role)?.rate??p.rate;
  }
  const reserves={
   aurora:['Глеб Мамонов','Демьян Светлов','Энрике Нуньес','Никита Чернов'],
@@ -547,5 +570,5 @@
   state.redeemedCodes=[...new Set(already),cleaned];if(cleaned===code)state.testRedeemed=true;
   state.coins+=promoCodes[cleaned];return true;
  }
- return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,detailGroups,detailedStats,detailValue,bench,extend,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
+ return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,detailGroups,detailedStats,detailValue,summarizeDetails,ratingFromDetails,bench,extend,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
 });

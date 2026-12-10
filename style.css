@@ -468,3 +468,153 @@ body .shell :is(.quickTile,.modeCard):is(:hover,:focus-visible){border-color:#d9
 .packOddsSummary{font-size:.74rem;color:#d8fea8;margin:2px 0}
 @media(max-width:620px){#latestScorer{max-width:115px;font-size:.65rem}.fieldSlot .cardBody{padding:3px}.fieldSlot .cardNation{font-size:.6rem}}
 @media(prefers-reduced-motion:reduce){body .shell :is(.quickTile,.modeCard){transition:none!important}}
+
+/* v9: explicit tracks keep long names and badges in the right place across zoom levels. */
+#menu,#page,.nav,.tileNav,.split,.cardGrid,.packGrid,.clubPitch,.clubDesk{min-inline-size:0}
+#page :is(h2,h3,p,strong,summary),#dialog :is(h2,h3,p,strong),.sceneTag strong{overflow-wrap:anywhere}
+#page :is(button,input,select),#dialog :is(button,input,select){max-inline-size:100%}
+#page :is(.form,.kitForm,.settingsGrid,.cameraOptions,.musicPanel,.challengePicker) :is(select,input:not([type=checkbox])){min-inline-size:0;max-inline-size:100%}
+#page :is(.form,.kitForm) label,#page .settingsGrid>*{min-inline-size:0}
+#page .quickTile span,.nav button,.primary,.outline{min-inline-size:0;white-space:normal;overflow-wrap:break-word}
+#page .quickTile{grid-template-columns:minmax(0,1fr) 12px}
+#page .quietLink,#page .storeExpiry,.packBox .odds span>span{min-inline-size:0;overflow-wrap:anywhere}
+#page .packBox button{max-inline-size:100%;text-align:left}
+#page .clubDesk button{flex:0 1 auto}
+.tileNav,.packGrid,.modeGrid,.stadiums,.cardGrid,.rosterGrid,.clubPitch{max-inline-size:100%}
+.cardGrid{grid-template-columns:repeat(auto-fill,minmax(min(126px,100%),1fr))}
+.rosterGrid{grid-template-columns:repeat(auto-fill,minmax(min(115px,100%),1fr))}
+.futcard .cardBody:has(.face){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto;gap:3px;align-content:start}
+.futcard .cardBody>.ovr{grid-area:1/1;min-inline-size:0;justify-self:start;display:grid;align-content:start;gap:3px;white-space:normal}
+.futcard .cardBody>.ovr .role{font-size:.64rem;line-height:1.04}
+.futcard .cardBody>.fitTag,.fieldSlot .cardBody>.fitTag{position:static;inset:auto;grid-area:1/2;min-inline-size:0;max-inline-size:100%;margin:0;align-self:start;justify-self:end;padding:2px 3px;gap:2px;font-size:.67rem;flex-wrap:wrap}
+.futcard .cardBody>.fitTag small{font-size:.49rem}
+.futcard .cardBody>.face{grid-area:2/1/3/3;width:min(100%,66px);height:auto;max-height:none;align-self:start;justify-self:center}
+.futcard .cardBody>.cardNation{position:static;inset:auto;grid-area:3/1/4/3;width:max-content;max-inline-size:100%;justify-self:end;margin:0;font-size:.62rem;padding:.13em .31em}
+.futcard .cardBody>strong{grid-area:4/1/5/3;min-inline-size:0;line-height:1.16;font-size:.84rem;text-wrap:pretty}
+.futcard .cardBody>small{grid-area:5/1/6/3;min-inline-size:0;color:inherit;line-height:1.22;overflow-wrap:anywhere;font-size:.66rem}
+.lineLane>div{row-gap:9px}
+.fieldSlot{min-inline-size:min(100%,96px);max-inline-size:142px;flex:0 1 30%}
+.fieldSlot .cardBody{height:100%;padding:5px}
+.fieldSlot select{min-inline-size:0;min-block-size:32px;text-overflow:ellipsis}
+.profileTop>.face{top:0;width:min(75px,20vw);height:auto}
+.profileFacts{grid-template-columns:repeat(auto-fit,minmax(min(94px,100%),1fr))}
+.playerStats>div{grid-template-columns:minmax(0,6.6rem) minmax(0,1fr) minmax(2ch,auto)}
+.top .logo{min-inline-size:0}
+.top .logo img,.topTools .mini,.match-head .mini{flex:none}
+.topTools,.match-head,.scoreline{min-inline-size:0}
+.top .coin{white-space:nowrap}
+.match-head{max-inline-size:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)))}
+.match-head #matchArena{min-inline-size:0;flex:0 1 auto}
+.match-head #latestScorer{min-inline-size:0;flex:0 1 auto}
+.scoreline,.match-head #clock{flex:none;white-space:nowrap}
+.scoreline>span{white-space:nowrap}
+.fieldBar>*{min-inline-size:0}
+.playerHud span{overflow-wrap:anywhere}
+.desktopKeys :is(span,kbd){max-inline-size:100%}
+.goalBanner{max-inline-size:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));overflow-wrap:anywhere}
+#banner.scorerBanner{grid-template-columns:clamp(35px,8vw,65px) minmax(0,270px)}
+#banner.scorerBanner .goalPortrait{width:100%;height:auto;aspect-ratio:1/1}
+#banner.scorerBanner strong{min-inline-size:0;overflow-wrap:anywhere}
+dialog,#dialogContent,#dialogActions{min-inline-size:0}
+#dialog .dialogActions{gap:7px;flex-wrap:wrap}
+@media(min-width:721px) and (max-width:1220px){
+ #menu{width:min(69vw,835px);max-inline-size:calc(100% - 2*var(--pad))}
+ .nav{gap:clamp(11px,2.1vw,25px)}
+ .sceneTag{max-inline-size:22vw}
+ .hero h1{font-size:clamp(50px,7.3vw,93px);line-height:.91}
+ .tileNav{gap:6px clamp(12px,2vw,25px)}
+}
+@media(min-width:721px) and (max-height:740px){
+ .hero-copy{padding-top:clamp(10px,4vh,30px)}
+ .hero h1{margin-block:10px 12px;line-height:.91}
+ .nav{min-height:44px;padding-top:5px}
+}
+@media(min-width:651px) and (max-width:1120px) and (pointer:fine){
+ .fieldBar{bottom:51px}
+ .desktopKeys{max-height:46px;overflow:auto;line-height:1.2}
+}
+@media(max-width:720px){
+ #menu{width:auto;margin-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ .top{padding:max(4px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 2px max(12px,env(safe-area-inset-left));gap:7px}
+ .topTools{gap:3px}
+ .nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;width:100%;min-block-size:0;align-items:stretch}
+ .nav button,.nav button[aria-pressed=true]{padding:6px 2px;font-size:clamp(.65rem,2.85vw,.85rem);line-height:1.15;overflow-wrap:anywhere}
+ .hero-copy{padding-top:clamp(42px,12.5svh,97px)}
+ .hero h1{line-height:.93;font-size:clamp(2.2rem,10.5vw,4.7rem);overflow-wrap:anywhere}
+ .shell:not([data-screen="play"]) .page{margin-top:clamp(32px,11svh,95px)}
+ .tileNav{gap:5px 8px}
+ #page .quickTile{padding:7px 5px 7px 8px;gap:4px;font-size:clamp(.79rem,3.55vw,.98rem)}
+ #page .quickTile i{font-size:1.02rem}
+ #page :is(.form,.kitForm) :is(select,input:not([type=color]),option),#dialog :is(select,input[type=text]){font-size:16px}
+ .inlineSettings :is(select,input[type=text]),.cameraOptions select,.musicPanel select,.fieldSlot select{font-size:16px;min-inline-size:0}
+ .packGrid{gap:6px}.packBox{padding:8px}.packBox .odds{font-size:.6875rem}
+ .fieldSlot{min-inline-size:min(100%,81px)}
+}
+@media(max-width:620px){
+ .match-head{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content;align-items:center;width:auto;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));max-inline-size:none;gap:4px;padding:4px 5px}
+ .match-head>.liveBadge,.match-head #matchArena{display:none}
+ .match-head .scoreline{justify-content:flex-start;min-inline-size:0;max-inline-size:100%;gap:3px}
+ .match-head .scoreline>span{padding-inline:1px;gap:2px;font-size:.65rem}
+ .match-head .scoreline>span>.clubCrest{width:18px;height:18px}
+ .match-head .scoreline strong{font-size:clamp(14px,4.15vw,19px)}
+ .match-head #clock{font-size:clamp(12px,3.9vw,16px)}
+ .match-head .mini{width:37px;min-inline-size:37px;height:37px}
+ .match-head #pause{grid-column:3;grid-row:1}
+ .match-head #matchFull{grid-column:4;grid-row:1}
+ .match-head #latestScorer{grid-column:1/-1;grid-row:2;max-inline-size:none}
+}
+@media (pointer:coarse),(max-width:650px){
+ .match{--control-floor:max(8px,env(safe-area-inset-bottom));--touch-row:40px;--touch-gap:4px}
+ .touch{display:grid;grid-template-columns:repeat(3,minmax(28px,36px)) minmax(0,1fr);align-items:end;gap:var(--touch-gap);bottom:var(--control-floor);left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+ .touch .dpad{grid-column:1/4;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--touch-gap)}
+ .touch .touch-actions,.touch .touch-actions:has(> :nth-child(5)){grid-column:4;min-inline-size:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--touch-gap)}
+ .touch button,.touch .touch-actions:has(> :nth-child(5)) button{min-block-size:var(--touch-row);min-inline-size:0;padding:3px 1px;font-size:clamp(.61rem,2.45vw,.75rem);line-height:1.12;overflow-wrap:anywhere}
+ .fieldBar{bottom:calc(var(--control-floor) + var(--touch-row) * 3 + var(--touch-gap) * 2 + 5px);left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));transform:none;display:flex;flex-direction:row;align-items:end;justify-content:center;gap:5px}
+ .playerHud{max-inline-size:min(68vw,260px)}
+ .fieldBar canvas{flex:none;width:62px;height:34px}
+ .isDrill .touch .touch-actions,.isDrill .touch .touch-actions:has(> :nth-child(5)){grid-template-columns:1fr}
+ .isDrill .fieldBar{bottom:calc(var(--control-floor) + var(--touch-row) * 2 + 8px)}
+ .isDrill .drillHint{top:calc(max(8px,env(safe-area-inset-top)) + 48px);bottom:auto;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));overflow-wrap:anywhere}
+}
+@media (max-height:480px) and (pointer:coarse){
+ .match{--touch-row:34px}
+ .touch .dpad{grid-template-columns:repeat(3,30px)}
+ .touch{grid-template-columns:repeat(3,minmax(26px,32px)) minmax(130px,32vw);justify-content:space-between}
+ .fieldBar{bottom:calc(var(--control-floor) + 2px);left:calc(max(12px,env(safe-area-inset-left)) + 103px);right:calc(max(12px,env(safe-area-inset-right)) + min(35vw,209px));justify-content:center}
+ .isDrill .fieldBar{bottom:calc(var(--control-floor) + 2px)}
+}
+@media(max-width:355px){
+ .top .logo{font-size:.65rem;gap:4px}.top .logo img{width:28px;height:28px}
+ #page .quickTile{grid-template-columns:minmax(0,1fr) 8px}
+ .clubPitch{padding:6px}.fieldSlot{min-inline-size:min(100%,79px)}
+ .fieldSlot .cardBody>.fitTag{font-size:.57rem}
+ .fieldBar canvas{display:none}
+}
+
+/* Read the scene through the menu: typography and an active underline, not frame boxes. */
+body .shell :is(.quickTile,.modeCard,.arenaCard),body .shell :is(.quickTile,.modeCard,.arenaCard):is(:hover,:focus-visible){
+ border:0;border-radius:0;background:transparent;box-shadow:none;transform:none;
+}
+body .shell .quickTile{padding-inline:0;color:#e8efe7;min-block-size:44px}
+body .shell .quickTile::after{display:none}
+body .shell .quickTile i{opacity:.42;transform:none;color:#c5d5c9}
+body .shell :is(.quickTile,.modeCard,.arenaCard):is(:hover,:focus-visible){color:var(--accent)}
+body .shell :is(.quickTile,.modeCard,.arenaCard):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body .shell .quickTile:is(:hover,:focus-visible) i{color:var(--accent);opacity:1}
+body .shell :is(.modeCard,.arenaCard){padding-inline:1px;color:#ecf0ea}
+body .shell .arenaCard[aria-pressed=true]{color:var(--accent)}
+body .shell .arenaCard[aria-pressed=true] strong{text-decoration:underline;text-decoration-color:var(--a);text-decoration-thickness:1px;text-underline-offset:5px}
+body .shell .arenaCard p,body .shell .modeCard span:last-child{color:#c3d1c9}
+.tileNav{column-gap:clamp(12px,2.4vw,36px);row-gap:0}
+.worldShade,.shell[data-screen=play] .worldShade{background:linear-gradient(90deg,#090f0efa 0%,#090f0eef 25%,#090f0eb6 48%,#090f0e2b 73%,transparent 100%),linear-gradient(0deg,#090f0ef2,transparent 37%,transparent 64%,#090f0eb7)}
+@media(max-width:720px){
+ body .shell .quickTile{padding-inline:0 2px}
+ .worldShade,.shell[data-screen=play] .worldShade{background:linear-gradient(0deg,#090f0ef8 0%,#090f0ef0 34%,#090f0eca 59%,#090f0e62 79%,#090f0ecd)}
+}
+
+/* Key bindings can wrap even at 1366px; reserve their own lower band. */
+@media(min-width:651px) and (pointer:fine){
+ .fieldBar{bottom:max(55px,calc(env(safe-area-inset-bottom) + 52px))}
+ .desktopKeys{max-height:47px;overflow:auto;line-height:1.28}
+ .isDrill .fieldBar{bottom:max(27px,env(safe-area-inset-bottom))}
+}

@@ -4,14 +4,14 @@
 Все перечисленные оригинальные записи используются по лицензии Creative Commons
 Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 Музыка не принадлежит проекту. Авторы не аффилированы с игрой.
-Изменения: музыка целиком перекодирована в MP3 с меньшим битрейтом, с нормализацией
-громкости для фонового воспроизведения. Композиции не обрезались и не ремикшировались.
+Изменения: музыка перекодирована в MP3 с меньшим битрейтом, с нормализацией
+громкости для фонового воспроизведения. Композиции не ремикшировались. «Riptide» используется в виде трёхминутного фрагмента с плавным затуханием; остальные записи включены целиком.
 
 The original recordings below are used under Creative Commons Attribution 4.0
 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 The composers retain their rights and do not endorse Pixel Liga 3D.
-Changes: the full tracks were re-encoded as lower-bitrate MP3 files and their
-volume normalized for background playback. None of the tracks were cut or remixed.
+Changes: the tracks were re-encoded as lower-bitrate MP3 files and their
+volume normalized for background playback. "Riptide" is a three-minute excerpt with a fade-out; the other recordings remain full-length. None of the tracks were remixed.
 
 "Elementary" by Scott Buckley — released under CC BY 4.0 — www.scottbuckley.com.au
 Source: https://www.scottbuckley.com.au/library/elementary/
@@ -58,3 +58,31 @@ Local asset: music-zigzag.mp3
 "Cloud Dancer" by Kevin MacLeod (incompetech.com) — CC BY 4.0
 Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300007
 Local asset: music-cloud-dancer.mp3
+
+Плейлист «Синтвейв» / Synthwave playlist
+
+"Skyscraper" by JMHBM (Johnathon M. Horner / Beat Mekanik) — CC BY 4.0
+Source: https://freemusicarchive.org/music/beat-mekanik/single/skyscraper/
+Local asset: music-skyscraper.mp3
+
+"Outrun" by JMHBM (Johnathon M. Horner / Beat Mekanik) — CC BY 4.0
+Source: https://freemusicarchive.org/music/beat-mekanik/euphoria/outrun/
+Local asset: music-outrun.mp3
+
+"Night Drive" by 1000 Handz — CC BY 4.0
+Source: https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-synthwave-instrumentals/night-drive-4/
+Local asset: music-night-drive.mp3
+
+Плейлист «Инди-рок» / Indie Rock playlist
+
+"Fun Upbeat Indie Rock" by Music for Creators — CC BY 4.0
+Source: https://freemusicarchive.org/music/fretbound/single/fun-upbeat-indie-rock/
+Local asset: music-fun-indie.mp3
+
+"I Feel You" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100841
+Local asset: music-i-feel-you.mp3
+
+"Riptide" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100095
+Local asset: music-riptide.mp3

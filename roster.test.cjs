@@ -267,3 +267,24 @@ test('bulk opening charges only when funds suffice, and repeated pulls save each
  assert.equal(s.owned.length,100);
  assert.equal(s.coins,2500);
 });
+
+test('every catalogue detail group rounds exactly to its headline and then to the catalog OVR',()=>{
+ for(const card of catalog){
+  const d=roster.detailedStats(card),summary=roster.summarizeDetails(d,card.role);
+  assert(summary,card.id);
+  for(const key of roster.statKeys)assert.equal(summary[key],card[key],card.id+' '+key);
+  assert.equal(summary.rate,card.rate,card.id);
+  assert.equal(roster.ratingFromDetails(card),card.rate,card.id);
+  if(card.role==='ВР')assert.deepEqual(summary.gk,card.gk);
+ }
+});
+test('high-rated and custom reward profiles stay exact, with near-cap variation',()=>{
+ const reward=roster.profile({id:'club-reward-test',role:'НП',rate:88,pace:99,dribble:98,
+  shot:98,pass:91,defense:72,physical:84,archetype:'speedster'});
+ const stats=roster.detailedStats(reward);
+ assert.equal(roster.ratingFromDetails(reward),90);assert.equal(reward.rate,90);
+ assert.equal(Math.round((stats.pace.acceleration+stats.pace.sprintSpeed)/2),99);
+ assert.notEqual(stats.pace.acceleration,stats.pace.sprintSpeed);
+ const keeper=roster.onRole(reward,'ВР');
+ assert.equal(roster.summarizeDetails(roster.detailedStats(keeper),keeper.role).rate,keeper.rate);
+});

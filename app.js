@@ -109,6 +109,7 @@ function rivalIds(tier,team,n){
  const c=pool[(team*3+i*5)%pool.length];if(c)chosen.add(c.id);return c?.id||null;
  });
 }
+function qualityControl(cfg){return '<label class="graphicsChoice" data-no-translate>'+bilingual('Качество 3D','3D quality')+'<select data-quality><option value="low" '+(cfg.graphics==='low'?'selected':'')+'>'+bilingual('Низкое · для слабых устройств','Low · slower devices')+'</option><option value="high" '+(cfg.graphics==='high'?'selected':'')+'>'+bilingual('Высокое · больше деталей','High · more detail')+'</option></select></label>';}
 const cameraNames={tv:'Телетрансляция',high:'Общий план',close:'У поля',end:'Из-за ворот'};
 function cameraSettings(cfg=state.config){
  return '<div class="cameraOptions"><label>Камера<select data-camera="camera">'+Object.entries(cameraNames).map(([v,l])=>'<option value="'+v+'" '+(cfg.camera===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
@@ -137,7 +138,33 @@ function takerSelect(type,opts,current){
  return '<label class="inlineField">'+(type==='penalty'?'Исполнитель пенальти':'Исполнитель штрафного')+'<select data-taker="'+type+'">'+opts.map(c=>'<option value="'+esc(c.id)+'" '+(current===c.id?'selected':'')+' data-no-translate>'+esc(nameOf(c))+' · '+c.shot+' '+(state.lang==='en'?'SHO':'УД')+'</option>').join('')+'</select></label>';
 }
 function takers(){return [...M.roster(M.teams[state.config.home]),...M.cards.filter(c=>state.owned.includes(c.id))];}
+function seriesMarkup(x){
+ const s=x.drill.series, en=state.lang==='en';
+ const sudden=s.round>5;
+ const left=Math.max(0,Math.max(s.kicks[0].length,s.kicks[1].length)-5);
+ const limit=Math.max(5,s.kicks[0].length,s.kicks[1].length);
+ const range=Array.from({length:limit-left},(_,i)=>left+i);
+ return '<div class="seriesBoard" data-no-translate><div class="seriesStage">'+(sudden?bilingual('Дополнительные удары','Sudden death'):bilingual('Раунд ','Round ')+Math.min(5,s.round)+' / 5')+'</div>'+
+  [0,1].map(side=>'<div class="seriesRow" data-current="'+(s.winner===null&&s.turn===side)+'"><b>'+bilingual(side===0?'Ты':'ИИ',side===0?'You':'CPU')+'</b><span class="seriesMarks">'+range.map(i=>{const outcome=s.kicks[side][i],status=outcome===undefined?bilingual('Ожидает','Pending'):outcome?bilingual('Гол','Scored'):bilingual('Не забит','Missed');
+  return '<span class="seriesDot" data-outcome="'+String(outcome)+'" aria-label="'+(i+1)+': '+status+'" role="img">'+(outcome===undefined?'·':outcome?'✓':'×')+'</span>';}).join('')+'</span><strong>'+s.score[side]+'</strong></div>').join('')+'</div>';
+}
+let shootoutHudKey='';
+function updateShootoutUI(){
+ const d=m?.drill,s=d?.series, ui=$('shootoutBoard'),ctrl=$('keeperControls');
+ const waiting=!!(s&&!m.ended&&!d.wait&&!d.shot&&s.turn===1);
+ ui.hidden=!s;ctrl.hidden=!waiting;
+ if(!s)return;
+ const key=[s.turn,s.round,s.kicks[0].length,s.kicks[1].length,d.wait>0,s.choice,m.ended].join('/');
+ if(key===shootoutHudKey)return;
+ shootoutHudKey=key;ui.innerHTML=seriesMarkup(m);
+ ctrl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.dive)===s.choice)));
+ document.querySelector('.drillHint').textContent=s.turn===1?
+  bilingual('Ты в воротах: выбери направление или нажми стрелку, затем кнопку удара.','You are in goal: pick a side, or use an arrow then Shoot.'):
+  bilingual('Твой удар: прицелься и удержи кнопку удара для силы.','Your kick: aim, then hold Shoot to set the power.');
+ const mobileShot=document.querySelector('.touch [data-act="shot"]');mobileShot.textContent=s.turn===1?bilingual('Сейв','Save'):bilingual('Удар','Shoot');
+}
 function matchStats(x){
+ if(x.drill?.series)return seriesMarkup(x);
  if(x.drill)return '<div class="compactDrill"><span>Попытки</span> <b>'+x.drill.attempts+'</b> · <span>Голы</span> <b>'+x.drill.goals+'</b> · <span>Серия</span> <b>'+x.drill.streak+'</b></div>';
  const [h,a]=x.possession,total=h+a, home=total?Math.round(h/total*100):50;
  const f=new Intl.NumberFormat(state.lang==='en'?'en-US':'ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -166,7 +193,7 @@ function render(){
   p.innerHTML=navPanel(mainTabs);
  }else if(tab==='modes'){
   p.innerHTML=back()+title('Режимы','Выбери, во что сыграть.')+
-   '<div class="modeGrid">'+modeTile('Быстрый матч','quick','Один матч против ИИ.')+modeTile('Уличный футбол','street','3 × 3, маленькие ворота и игра от бортов.')+modeTile('Кубок лиги','cup','Полуфинал и финал.')+modeTile('Матч клуба','club','Испытай карточки на поле.')+'<button class="modeCard" data-go="summit"><b>Турнир «Вершина»</b><span>Пять побед подряд</span></button><button class="modeCard" data-go="career"><b>Карьера тренера</b><span>Трансферы, чемпионат и академия</span></button></div>';
+   '<div class="modeGrid">'+modeTile('Быстрый матч','quick','Один матч против ИИ.')+modeTile('Уличный футбол','street','3 × 3, маленькие ворота и игра от бортов.')+modeTile('Кубок лиги','cup','Полуфинал и финал.')+modeTile('Серия пенальти','shootout','По пять ударов против ИИ. При ничьей — дополнительные пары.')+modeTile('Матч клуба','club','Испытай карточки на поле.')+'<button class="modeCard" data-go="summit"><b>Турнир «Вершина»</b><span>Пять побед подряд</span></button><button class="modeCard" data-go="career"><b>Карьера тренера</b><span>Трансферы, чемпионат и академия</span></button></div>';
  }else if(tab==='arenas'){
   const choices=n===3?M.arenas.street:M.arenas.standard;
   p.innerHTML=back()+title('Арены','Выбранная арена сразу появится в 3D.')+'<div class="chipRow">'+formats(n)+'</div><div class="stadiums">'+
@@ -188,7 +215,7 @@ function render(){
    '<div class="panelActions">'+navLink('squad','Состав')+navLink('arenas','Арены')+'<button class="primary" data-mode="quick">Начать матч</button></div></div>';
  }else if(tab==='training'){
   p.innerHTML=back()+title('Тренировка','Свободная игра и стандарты без таймера.')+'<div class="modeGrid">'+
-   modeTile('Свободная игра','practice','Потренируй пас, отбор и удар.')+modeTile('Пенальти','penalty','Выбери угол белой стрелкой.')+modeTile('Штрафные','freekick','Подбери силу, чтобы перебросить стенку.')+'</div>'+
+   modeTile('Свободная игра','practice','Потренируй пас, отбор и удар.')+modeTile('Серия пенальти','shootout','По пять ударов против ИИ. При ничьей — дополнительные пары.')+modeTile('Тренировка пенальти','penalty','Выбери угол белой стрелкой.')+modeTile('Штрафные','freekick','Подбери силу, чтобы перебросить стенку.')+'</div>'+
    '<div class="box form">'+takerSelect('penalty',takers(),state.drillTakers.penalty||takers()[4].id)+takerSelect('freekick',takers(),state.drillTakers.freekick||takers()[4].id)+'</div>';
  }else if(tab==='squad'){
   const roster=M.roster(team),list=M.line(state,n);
@@ -238,7 +265,7 @@ function render(){
     '<div class="cardGrid">'+eligible.map(c=>'<div>'+cardHtml(c)+'<label class="tradeCheck"><input type="checkbox" data-trade="'+c.id+'" '+(selectedSbc.has(c.id)?'checked':'')+'> <span>Выбрать</span></label></div>').join('')+'</div>';
  }else if(tab==='settings'){
   p.innerHTML=title('Настройки',bilingual('Язык, звук, производительность и управление.','Language, sound, performance and controls.'))+
-   '<div class="settingsGrid">'+musicPanel()+'<div class="box graphicsPanel"><h2>'+bilingual('Графика','Graphics')+'</h2><label>'+bilingual('Качество 3D','3D quality')+'<select data-setting="graphics"><option value="low" '+(cfg.graphics==='low'?'selected':'')+'>'+bilingual('Низкое · для слабых устройств','Low · slower devices')+'</option><option value="high" '+(cfg.graphics==='high'?'selected':'')+'>'+bilingual('Высокое · больше деталей','High · more detail')+'</option></select></label><p>'+bilingual('Не влияет на физику, управление или рейтинг игрока.','Does not change physics, controls or player ratings.')+'</p>'+cameraSettings()+'</div></div>'+
+   '<div class="settingsGrid">'+musicPanel()+'<div class="box graphicsPanel"><h2>'+bilingual('Графика','Graphics')+'</h2>'+qualityControl(cfg)+'<p>'+bilingual('Не влияет на физику, управление или рейтинг игрока.','Does not change physics, controls or player ratings.')+'</p>'+cameraSettings()+'</div></div>'+
    '<details class="settingsFold"><summary>'+tr('Управление')+'</summary>'+controlsPage()+'</details><details class="settingsFold"><summary>'+bilingual('Промокоды и сохранение','Promo codes and save data')+'</summary><div class="box inlineSettings"><form class="inlineField" id="promoForm"><label for="promoInput">Промокод</label><input id="promoInput" maxlength="24" autocomplete="off" placeholder="Введи код"><button class="outline">Применить</button></form><button class="outline danger" id="resetProgress" type="button">'+bilingual('Сбросить прогресс','Reset progress')+'</button></div></details>';
 
  }else if(tab==='kit'){
@@ -263,15 +290,15 @@ function showDialog(html,actions,{semifinal=false,kind=''}={}){
 }
 function help(){showDialog('<h2>Управление</h2><p>'+['up','down','left','right'].map(a=>keyCaps(a)+' '+C.actions[a].toLowerCase()).join(' · ')+'</p><p>'+[['pass','пас / отбор'],['through','пас вразрез'],['cross','навес'],['slide','подкат'],['shot','удержать и отпустить для удара'],['run','рывок'],['switch','смена игрока'],['pause','пауза']].map(([a,l])=>keyCaps(a)+' '+l).join(' · ')+'. Вверх или вниз при ударе задаёт направление внутри ворот.</p><p>На телефоне есть экранные кнопки. В тренировке нет ограничения по времени, а монеты не начисляются.</p>',[['Понятно'],['Настроить клавиши',()=>switchTab('settings')]]);}
 function setMode(k){
- if(!['quick','cup','club','summit','practice','street','penalty','freekick'].includes(k))return;mode=k;if(k==='street')state.config.format=3;save();
+ if(!['quick','cup','club','summit','practice','street','penalty','freekick','shootout'].includes(k))return;mode=k;if(k==='street')state.config.format=3;save();
  if(k==='cup'){cup={round:0,foe:state.config.away,final:(state.config.away+2)%M.teams.length};if(cup.final===state.config.home||cup.final===cup.foe)cup.final=(cup.final+1)%M.teams.length;if(cup.final===state.config.home||cup.final===cup.foe)cup.final=(cup.final+1)%M.teams.length;}
  else cup=null;
  if(k==='summit'&&!state.summit.active)return;
  start();
 }
 function start(){
- const n=mode==='street'?3:mode==='penalty'||mode==='freekick'?5:state.config.format;
- baseConfig={...state.config,lang:state.lang,drillTaker:state.drillTakers[mode],drillCards:[...state.owned],format:n,kit:{...state.kit},squad:M.line(state,n),slots:[...state.slots],mode};
+ const n=mode==='street'?3:['penalty','freekick','shootout'].includes(mode)?5:state.config.format;
+ baseConfig={...state.config,lang:state.lang,drillTaker:state.drillTakers[mode==='shootout'?'penalty':mode],drillCards:[...state.owned],format:n,kit:{...state.kit},squad:M.line(state,n),slots:[...state.slots],mode};
  if(cup)baseConfig.away=cup.round===0?cup.foe:cup.final;
  if(mode==='practice')baseConfig.diff=1;
  const roleShape=M.splitFormats(baseConfig);
@@ -291,11 +318,11 @@ function start(){
  }else baseConfig.awaySlots=rivalIds(state.config.rival,baseConfig.away,n);
 
  m=M.create(baseConfig);held.clear();touch.clear();shootAt=null;lastHud=0;lastDraw=0;lastTick=performance.now();
- document.body.classList.add('inMatch');document.body.classList.toggle('isDrill',Boolean(m.drill));$('menu').hidden=true;$('match').hidden=false;$('same1').innerHTML=crest(teamStyle(m.home,m.cfg.kit))+'<span>'+esc(m.home.abbr)+'</span>';$('same2').innerHTML=crest(m.away)+'<span>'+esc(m.away.abbr)+'</span>';$('same1').style.background=m.home.home;$('same2').style.background=m.awayColor;
- $('matchArena').textContent=m.drill?tr(mode==='penalty'?'Пенальти':'Штрафные'):tr(m.arena.name)+(cup?' · '+tr(cup.round?'Финал':'Полуфинал'):mode==='summit'?' · '+bilingual('Раунд ','Round ')+(baseConfig.summitRound+1)+'/5':'');if(m.drill){$('same1').textContent=tr('ГОЛ');$('same2').textContent=tr('УДАР');document.querySelector('.drillHint').textContent=state.lang==='en'?'Aim with the arrows · hold Shoot to add power':'Стрелки для прицеливания · удерживай кнопку удара для силы';}
- shownGoal=null;fit();window.scrollTo(0,0);hud();game.render(m,false,performance.now());
+ document.body.classList.add('inMatch');document.body.classList.toggle('isDrill',Boolean(m.drill));document.body.classList.toggle('isShootout',Boolean(m.drill?.series));$('menu').hidden=true;$('match').hidden=false;$('same1').innerHTML=crest(teamStyle(m.home,m.cfg.kit))+'<span>'+esc(m.home.abbr)+'</span>';$('same2').innerHTML=crest(m.away)+'<span>'+esc(m.away.abbr)+'</span>';$('same1').style.background=m.home.home;$('same2').style.background=m.awayColor;
+ $('matchArena').textContent=m.drill?tr(mode==='shootout'?'Серия пенальти':mode==='penalty'?'Пенальти':'Штрафные'):tr(m.arena.name)+(cup?' · '+tr(cup.round?'Финал':'Полуфинал'):mode==='summit'?' · '+bilingual('Раунд ','Round ')+(baseConfig.summitRound+1)+'/5':'');if(m.drill){$('same1').textContent=m.drill.series?bilingual('Ты','You'):tr('ГОЛ');$('same2').textContent=m.drill.series?bilingual('ИИ','CPU'):tr('УДАР');document.querySelector('.drillHint').textContent=state.lang==='en'?'Aim with the arrows · hold Shoot to add power':'Стрелки для прицеливания · удерживай кнопку удара для силы';}
+ shownGoal=null;shootoutHudKey='';document.querySelector('.touch [data-act=shot]').textContent=bilingual('Удар','Shoot');fit();window.scrollTo(0,0);hud();game.render(m,false,performance.now());
 }
-function quit(){document.body.classList.remove('inMatch','isDrill');m=null;shootAt=null;held.clear();touch.clear();$('match').hidden=true;$('menu').hidden=false;render();window.scrollTo(0,0);}
+function quit(){document.body.classList.remove('inMatch','isDrill','isShootout');m=null;shootAt=null;held.clear();touch.clear();$('match').hidden=true;$('menu').hidden=false;render();window.scrollTo(0,0);}
 function fit(){
  for(const id of ['field','preview']){
   const c=$(id);if(!c.clientWidth||!c.clientHeight)continue;
@@ -330,8 +357,8 @@ function scorerText(g){
  return nameOf(g.player)+(g.own?bilingual(' (автогол)',' (own goal)'):'');
 }
 function hud(){
- $('score').textContent=m.score.join(' : ');$('clock').textContent=timeStr();
- const p=m.players[m.active];$('player').textContent=p.num+'  '+nameOf(p.profile).toUpperCase();$('possession').textContent=m.drill?(tr('Серия')+' '+m.drill.streak):tr(m.ball.owner===null?'МЯЧ В ИГРЕ':m.players[m.ball.owner].side===0?'МЯЧ У ТВОЕЙ КОМАНДЫ':'МЯЧ У СОПЕРНИКА');
+ $('score').textContent=m.score.join(' : ');$('clock').textContent=m.drill?.series?'PEN':timeStr();updateShootoutUI();
+ const p=m.players[m.active];$('player').textContent=p.num+'  '+nameOf(p.profile).toUpperCase();$('possession').textContent=m.drill?(m.drill.series?m.drill.series.turn===0?bilingual('ТВОЙ УДАР','YOUR KICK'):bilingual('ТЫ В ВОРОТАХ','YOU ARE IN GOAL'):tr('Серия')+' '+m.drill.streak):tr(m.ball.owner===null?'МЯЧ В ИГРЕ':m.players[m.ball.owner].side===0?'МЯЧ У ТВОЕЙ КОМАНДЫ':'МЯЧ У СОПЕРНИКА');
  $('power').value=shootAt!==null?M.clamp((performance.now()-shootAt)/720,.08,1):0;
  const scorer=m.scoring.at(-1), scoring=Boolean(m.goalBall&&scorer&&!m.ended);
  $('banner').hidden=!m.message||m.ended;
@@ -347,6 +374,10 @@ function hud(){
 }
 function end(){
  if(!m||m.endShown)return;m.endShown=true;shootAt=null;
+ if(m.drill?.series){
+  const won=m.drill.series.winner===0;beep(won?'goal':'pass');
+  showDialog('<section class="seriesResult" data-no-translate><span class="kick">'+bilingual('СЕРИЯ ПЕНАЛЬТИ','PENALTY SHOOTOUT')+'</span><h2>'+bilingual(won?'Ты выиграл!':'ИИ выиграл',won?'You won!':'CPU wins')+'</h2><p class="seriesFinal">'+m.score.join(' : ')+'</p>'+seriesMarkup(m)+'</section>',[[bilingual('Сыграть снова','Play again'),()=>setMode('shootout')],['В меню',quit]],{semifinal:true,kind:'shootout'});return;
+ }
  const [a,b]=m.score;let prize=0,note='',next=null;
  if(m.abandoned){if(m.mode==='summit'){state.summit.active=false;save();}showDialog(report(m,'Счёт на момент остановки',0,m.mode==='summit'?bilingual('После выхода серия закончена.','Leaving ends your run.') : ''),[['В меню',quit]],{semifinal:true,kind:'report'});return;}
  if(cup){
@@ -368,10 +399,10 @@ function end(){
 }
 function paused(){
  if(!m||m.ended||$('dialog').open)return;m.paused=true;shootAt=null;held.clear();touch.clear();
- const selected=m.drill?takerSelect(m.drill.type,M.drillCandidates(m),m.drill.taker):'';
+ const selected=m.drill&&!m.drill.shot&&!m.drill.wait&&m.drill.series?.turn!==1?takerSelect(m.drill.type,M.drillCandidates(m),m.drill.taker):'';
  showDialog('<h2>Пауза</h2><p data-no-translate>'+esc(m.home.name)+' '+m.score.join(' : ')+' '+esc(m.away.name)+' · '+timeStr()+'</p>'+
-   matchStats(m)+selected+cameraSettings(m.cfg),
-   [['Продолжить',()=>{m.paused=false;}],...(m.drill?[['Повторить попытку',()=>{m.paused=false;M.resetDrill(m);}]]:[['Завершить матч',()=>{
+   matchStats(m)+selected+cameraSettings(m.cfg)+qualityControl(m.cfg),
+   [['Продолжить',()=>{m.paused=false;}],...(m.drill?(m.drill.series?[]:[['Повторить попытку',()=>{m.paused=false;M.resetDrill(m);}]]) :[['Завершить матч',()=>{
     m.paused=true;showDialog('<h2>Завершить матч?</h2><p>Покажу отчёт, монеты за незавершённый матч не начисляются.</p>',[['Завершить матч',()=>{m.abandoned=true;m.ended=true;m.paused=false;end();}],['Назад',()=>{m.paused=false;paused();}]]);
    }]]),...(m.mode==='summit'?[]:[['В меню',quit]])]);
 }
@@ -383,6 +414,11 @@ function beep(kind){
 const has=g=>touch.has(g)||keys[g].some(k=>held.has(k));
 function inputs(){return{x:Number(has('right'))-Number(has('left')),z:Number(has('down'))-Number(has('up')),sprint:has('run')};}
 function goAction(kind){if(!m||m.paused||m.ended||$('dialog').open)return;const d=inputs();const value=kind==='shot'?Math.max(.24,(performance.now()-(shootAt??performance.now()))/670):0;if(M.action(m,kind,d.x,d.z,value))beep(kind);if(kind==='shot')shootAt=null;}
+$('keeperControls').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-dive]');const d=m?.drill;
+ if(!b||!d?.series||d.series.turn!==1||m.paused||m.ended||d.wait||d.shot)return;
+ d.series.choice=Number(b.dataset.dive);if(M.action(m,'shot'))beep('shot');hud();
+});
 function shootStart(){if(m&&!m.paused&&!m.ended&&m.phase==='play'&&!m.drill?.shot)shootAt=performance.now();}
 document.addEventListener('keydown',e=>{
  if(capturing!==null&&$('dialog').open){
@@ -473,6 +509,7 @@ $('page').addEventListener('change',e=>{
  if(t.id==='musicList'){state.music.list=val;music.setList(val);save();updateMusic();return;}
  if(d.taker){state.drillTakers[d.taker]=val;save();return;}
  if(d.camera){setCameraInput(t);return;}
+ if(t.hasAttribute('data-quality')){setQuality(t.value);return;}
  if(t.id==='tierFilter'){collectionTier=val;collectionPage=0;render();return;}
  if(d.trade){
   if(t.checked&&selectedSbc.size>=R.challenges[challengeId].count){t.checked=false;return;}
@@ -490,6 +527,7 @@ $('home').onclick=()=>m?paused():switchTab('play');$('pause').onclick=paused;$('
 $('sound').onclick=async()=>{if(music.current().playing)music.pause();else await music.play();muted=!music.current().playing;$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',tr(muted?'Включить звук':'Выключить звук'));if(!muted)beep('pass');updateMusic();};
 $('dialog').addEventListener('cancel',e=>{if(capturing!==null||$('dialog').dataset.stop==='1'){e.preventDefault();return;}if(m)m.paused=false;});
 $('dialog').addEventListener('close',()=>{if(m?.paused)m.paused=false;});
+function setQuality(v){state.config.graphics=v==='low'?'low':'high';if(m)m.cfg.graphics=state.config.graphics;else if(prev)prev.cfg.graphics=state.config.graphics;fit();save();}
 function setCameraInput(t){const k=t.dataset.camera,v=k==='camera'?t.value:Number(t.value);state.config[k]=v;if(m)m.cfg[k]=v;save();}
 $('page').addEventListener('input',e=>{const t=e.target;if(t.id==='musicVolume'){state.music.volume=Number(t.value);music.setVolume(state.music.volume);save();}
  if(t.dataset.camera&&t.type==='range')setCameraInput(t);
@@ -497,6 +535,7 @@ $('page').addEventListener('input',e=>{const t=e.target;if(t.id==='musicVolume')
 $('dialogContent').addEventListener('input',e=>{if(e.target.dataset.camera&&e.target.type==='range')setCameraInput(e.target);});
 $('dialogContent').addEventListener('change',e=>{
  const d=e.target.dataset;if(d.camera)setCameraInput(e.target);
+ if(e.target.hasAttribute('data-quality'))setQuality(e.target.value);
  if(d.taker&&m?.drill&&M.setDrillTaker(m,e.target.value)){state.drillTakers[d.taker]=e.target.value;save();hud();}
 });
 function applyLanguage(){L.apply(document,state.lang);updateHints();}
@@ -550,4 +589,4 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 render();applyLanguage();fit();requestAnimationFrame(frame);
-if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=8').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=9').catch(()=>{}));

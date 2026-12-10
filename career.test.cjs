@@ -62,3 +62,38 @@ test('career GUI allows team selection, match simulation, language change and re
   click('route','manage');assert.match(page.html,/Delete Career/);click('clearAsk');click('confirm');assert(!memory.has(C.KEY));assert.match(page.html,/Choose a fictional club/);
  }finally{if(orig)Object.defineProperty(globalThis,'localStorage',orig);else delete globalThis.localStorage;}
 });
+test('manager can deliberately change the simulated XI without duplicate players and alter expected goals',()=>{
+ const s=C.create('metro-1'),f=C.calendar(s)[0],base=C.expected(s,f.home,f.away);
+ const starters=C.lineup(s).map(x=>x.player.id), forward=C.squad(s).filter(p=>p.role==='FW').sort((a,b)=>a.rating-b.rating)[0];
+ assert(C.pickStarter(s,1,forward.id));
+ assert.equal(C.lineup(s)[1].player.id,forward.id);assert.equal(C.lineup(s)[1].fit,false);
+ assert.equal(new Set(C.lineup(s).map(e=>e.player.id)).size,11);
+ assert(!C.pickStarter(s,0,forward.id));
+ assert.notDeepEqual(base,C.expected(s,f.home,f.away));
+ const loaded=C.load(JSON.stringify(s));
+ assert.equal(C.lineup(loaded)[1].player.id,forward.id);
+ assert(C.exclude(s,forward.id));assert(!C.lineup(s).some(e=>e.player.id===forward.id));
+ assert.equal(s.starters[1],null);assert(C.exclude(s,forward.id));
+ assert(C.setFormation(s,'352'));assert.equal(C.lineup(s).filter(e=>e.slot==='MF').length,5);
+ assert(C.autoLineup(s));assert.deepEqual(s.excluded,[]);
+ assert.equal(starters.length,11);
+});
+test('tactics vary pressure, fitness and expected outcome; resting a starter restores their fitness',()=>{
+ const press=C.create('coast-4'),balance=C.create('coast-4'),f=C.calendar(press)[0];
+ press.tactic='press';assert.notDeepEqual(C.expected(press,f.home,f.away),C.expected(balance,f.home,f.away));
+ const started=C.lineup(press).find(e=>e.slot==='FW').player.id;
+ C.advance(press);C.advance(balance);
+ assert.equal(C.gamesStarted(press,started),1);assert(C.condition(press,started)<C.condition(balance,started));
+ assert(C.exclude(press,started));const previous=C.condition(press,started);C.advance(press);
+ assert(C.condition(press,started)>previous);assert.equal(C.gamesStarted(press,started),1);
+ const re=C.load(JSON.stringify(press));assert(re.excluded.includes(started));assert.equal(C.condition(re,started),C.condition(press,started));
+});
+test('old saves keep results and acquire a valid automatic XI',()=>{
+ const s=C.create('metro-3');C.advance(s);
+ const {formation,starters,excluded,fitness,appearances,...old}=s;
+ const re=C.load(JSON.stringify(old));
+ assert.deepEqual(re.runs,s.runs);
+ assert.equal(re.formation,'433');assert.equal(re.starters.filter(Boolean).length,0);
+ assert.equal(C.lineup(re).every(e=>e.player!==null),true);
+ assert.equal(C.teamMetrics(re).fitness,100);
+});

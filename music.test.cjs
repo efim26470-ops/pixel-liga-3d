@@ -18,15 +18,15 @@ const fake=()=>{
  const document={hidden:false,addEventListener:(k,f)=>{handlers[k]=f;},removeEventListener:k=>{delete handlers[k];}};
  return{options:{Audio,document},document,handlers,el:()=>active,created:()=>created};
 };
-test('bilingual playlists use eleven credited local recordings with playable file payloads',()=>{
- assert.equal(M.lists.length,4);assert.equal(M.credits.length,11);
+test('bilingual playlists use seventeen credited local recordings with playable file payloads',()=>{
+ assert.equal(M.lists.length,6);assert.equal(M.credits.length,17);
  const licenseText=fs.readFileSync(path.join(__dirname,'MUSIC-LICENSES.txt'),'utf8');
  for(const t of M.credits){
-  assert.match(t.sourceUrl,/^https:\/\/(incompetech.com|www.scottbuckley.com.au)\//);
+  assert.match(t.sourceUrl,/^https:\/\/(incompetech\.com|www\.scottbuckley\.com\.au|freemusicarchive\.org)\//);
   assert.equal(t.license,'CC BY 4.0');
   assert.match(t.src,/^\.\/music-[a-z-]+\.mp3$/);
   const bytes=fs.readFileSync(path.join(__dirname,t.src));
-  assert(bytes.length>800000&&bytes.length<2400000);
+  assert(bytes.length>300000&&bytes.length<2400000);
   assert.equal(bytes.subarray(0,3).toString(),'ID3');
   assert(licenseText.includes(t.name)&&licenseText.includes(t.sourceUrl));
  }
@@ -69,4 +69,16 @@ test('new saves start with Kickoff but old playlist keys and track orders remain
  assert.deepEqual(M.lists.find(l=>l.id==='night').tracks.map(t=>t.id),['elementary','dream-culture','life-is','floating-cities']);
  assert.deepEqual(M.lists.find(l=>l.id==='garage').tracks.map(t=>t.id),['lobby','airport-lounge','local-forecast']);
  assert.equal(p.setList('arena'),true);assert.equal(p.current().trackId,'dream-culture');assert.equal(f.created(),0);
+});
+
+test('the two new genre playlists rotate distinct tracks and keep the old catalogue available',()=>{
+ const f=fake(),p=M.create(f.options);
+ const a=M.lists.find(l=>l.id==='synthwave'),b=M.lists.find(l=>l.id==='indie');
+ assert.deepEqual(a.tracks.map(t=>t.id),['skyscraper','outrun','night-drive']);
+ assert.deepEqual(b.tracks.map(t=>t.id),['fun-indie','i-feel-you','riptide']);
+ assert(!a.tracks.some(t=>b.tracks.includes(t)));
+ assert.equal(p.setList('synthwave'),true);assert.equal(p.current().track.artist,'JMHBM');
+ assert.equal(p.next().trackId,'outrun');
+ assert.equal(p.setList('indie'),true);assert.equal(p.current().track.artist,'Music for Creators');
+ assert.equal(f.created(),0);assert.equal(p.setList('kickoff'),true);
 });

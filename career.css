@@ -95,3 +95,43 @@
  .career-kpis{gap:5px}.career-kpis div{padding:6px}
 }
 @media (prefers-reduced-motion:reduce){.career-nav button{transition:none}}
+
+/* Bound tables and team controls inside the viewport, including browser zoom and long names. */
+.career,.career-title,.career-page,.career-subhead,.career-kpis,.career-cards,.career-fixtures,.career-teams,.career-scroll{min-inline-size:0;max-inline-size:100%}
+.career :is(h2,h3,h4,p,legend,button,label){overflow-wrap:anywhere}
+.career-title h2>span:not(.career-crest),.career-team span:not(.career-crest),.career-ledger > div > span{min-inline-size:0;overflow-wrap:anywhere}
+.career-nav{gap:0 clamp(7px,1.3vw,16px)}
+.career-nav button{max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+.career :is(.career-pickbar,.career-filters,.career-tactic,.career-actions) :is(input,select,button){min-inline-size:0;max-inline-size:100%}
+.career-filters input{flex:1 1 145px}
+.career-table .career-club{min-inline-size:0;white-space:normal}
+.career-kpis small,.career-fixture-teams small{overflow-wrap:anywhere}
+@media(max-width:620px){
+ .career :is(.career-pickbar,.career-filters,.career-tactic) :is(input,select){font-size:16px}
+ .career-fixture-teams{gap:4px}.career-fixture-teams>span{gap:3px}
+}
+@media(max-width:350px){
+ .career-title h2{line-height:1.04}
+ .career-table th,.career-table td{padding-inline:4px}
+ .career-crest{width:25px;height:27px}
+}
+
+/* V9 starting eleven: role, condition and fitness remain readable at phone widths. */
+.career-a11y{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.career-lineup-controls{justify-content:space-between}
+.career-lineup,.career-bench-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.career-lineup-slot{display:grid;grid-template-columns:31px minmax(0,1fr) 24px;align-items:center;gap:6px;min-width:0;padding:5px;background:#1f3328cf;border:1px solid var(--cb);border-radius:5px}
+.career-lineup-slot[data-fit=no]{border-color:#e4b0759e}
+.career-lineup-slot label{min-width:0;display:grid;gap:2px}
+.career-lineup-slot select{min-width:0;width:100%;min-height:34px;font-size:12px;padding:3px 4px}
+.career-lineup-slot small{display:block;color:var(--cm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.career-lineup-slot strong{font-size:14px;color:var(--ca);text-align:right}
+.career-bench{background:#10231bc1;border:1px solid var(--cb);border-radius:5px;padding:7px;min-width:0}
+.career-bench summary{font-weight:770;font-size:13px;cursor:pointer;line-height:1.55}
+.career-bench-list{margin-top:5px}
+.career-bench-row{display:grid;align-items:center;grid-template-columns:28px minmax(0,1fr) auto;gap:5px;border-top:1px solid var(--cb);padding:4px 0;font-size:12px;font-weight:680;min-width:0}
+.career-bench-row small{display:block;color:var(--cm);font-size:10px;font-weight:520}
+.career-bench-row b{color:var(--ca)}
+.career-bench-row[data-excluded=yes]{opacity:.66}
+.career-bench-row .career-action{min-height:34px;padding:3px 5px}
+@media(max-width:540px){.career-lineup,.career-bench-list{grid-template-columns:minmax(0,1fr)}}

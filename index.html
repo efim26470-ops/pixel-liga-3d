@@ -3,8 +3,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111827"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Пиксельная лига — браузерный футбол 3×3, 5×5 и 7×7 в настоящем 3D.">
-<title>Пиксельная лига 3D · Футбол 3×3, 5×5 и 7×7</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=8">
-<link rel="stylesheet" href="career.css?v=8"></head><body>
+<title>Пиксельная лига 3D · Футбол 3×3, 5×5 и 7×7</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="career.css?v=9"><link rel="stylesheet" href="shootout.css?v=9"></head><body>
 <div class="shell" data-screen="play">
 <div class="world" aria-hidden="true"><canvas id="preview" width="1280" height="720"></canvas><div class="worldShade"></div></div>
 <div class="sceneTag" aria-hidden="true"><small id="sceneType">ПРЯМОЙ ЭФИР</small><strong id="sceneTitle">Крыши мегаполиса</strong><span>● LIVE 3D</span></div>
@@ -30,11 +30,13 @@
 <main id="match" class="match" hidden>
  <div class="match-head"><span class="liveBadge"><i></i> LIVE</span><div class="scoreline"><span id="same1">AUR</span><strong id="score">0 : 0</strong><span id="same2">ZRY</span></div><b id="clock">00:00</b><span id="matchArena"></span><small id="latestScorer" hidden></small><button id="pause" class="mini" title="Пауза" aria-label="Пауза">Ⅱ</button><button id="matchFull" class="mini" aria-label="На весь экран" title="На весь экран">⛶</button></div>
  <div class="pitchCanvas" id="pitchBox"><canvas id="field" width="720" height="414" aria-label="Футбольное поле 3D"></canvas><div id="banner" class="goalBanner" role="status" hidden></div></div>
+ <aside id="shootoutBoard" aria-label="Табло серии пенальти" hidden></aside>
+ <div id="keeperControls" hidden><button type="button" class="outline" data-dive="-1">Влево</button><button type="button" class="outline" data-dive="0">Центр</button><button type="button" class="outline" data-dive="1">Вправо</button></div>
  <div class="fieldBar"><div class="playerHud"><span id="player"></span><span id="possession"></span></div><canvas id="radar" width="125" height="68" aria-label="Мини-карта поля"></canvas><div class="charge"><span>СИЛА УДАРА</span><progress id="power" max="1" value="0"></progress></div></div>
  <div class="desktopKeys" id="desktopKeys"></div><div class="drillHint">Стрелки для прицеливания · удерживай кнопку удара для силы</div>
  <div class="touch"><div class="dpad" aria-label="Движение"><button data-held="up" aria-label="Вверх">↑</button><button data-held="left" aria-label="Влево">←</button><button data-held="down" aria-label="Вниз">↓</button><button data-held="right" aria-label="Вправо">→</button></div><div class="touch-actions"><button data-act="switch">Смена</button><button data-act="pass">Пас / отбор</button><button data-act="through">Пас вразрез</button><button data-act="cross">Навес</button><button data-act="slide">Подкат</button><button data-act="shot" class="primary">Удар</button><button data-held="run">Рывок</button></div></div>
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="dialog"><div id="dialogContent"></div><div id="dialogActions" class="dialogActions"></div></dialog>
-</div><script src="controls.js?v=8"></script><script src="locale.js?v=8"></script><script src="roster.js?v=8"></script><script src="arena-art.js?v=8"></script><script src="objectives.js?v=8"></script><script src="season.js?v=8"></script><script src="model.js?v=8"></script><script src="render.js?v=8"></script><script src="portraits.js?v=8"></script><script src="music.js?v=8"></script><script src="release-ui.js?v=8"></script><script src="career.js?v=8"></script><script src="career-ui.js?v=8"></script><script src="app.js?v=8"></script>
+</div><script src="controls.js?v=9"></script><script src="locale.js?v=9"></script><script src="roster.js?v=9"></script><script src="arena-art.js?v=9"></script><script src="objectives.js?v=9"></script><script src="season.js?v=9"></script><script src="shootout.js?v=9"></script><script src="model.js?v=9"></script><script src="render.js?v=9"></script><script src="portraits.js?v=9"></script><script src="music.js?v=9"></script><script src="release-ui.js?v=9"></script><script src="career.js?v=9"></script><script src="career-ui.js?v=9"></script><script src="app.js?v=9"></script>
 </body></html>

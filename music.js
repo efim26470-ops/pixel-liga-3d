@@ -18,13 +18,21 @@
   ['nonstop','Nonstop','Kevin MacLeod',kSource('USUAN1600042')],
   ['brain-dance','Brain Dance','Kevin MacLeod',kSource('USUAN2300006')],
   ['zigzag','ZigZag','Kevin MacLeod',kSource('USUAN1600049')],
-  ['cloud-dancer','Cloud Dancer','Kevin MacLeod',kSource('USUAN2300007')]
+  ['cloud-dancer','Cloud Dancer','Kevin MacLeod',kSource('USUAN2300007')],
+  ['skyscraper','Skyscraper','JMHBM', 'https://freemusicarchive.org/music/beat-mekanik/single/skyscraper/'],
+  ['outrun','Outrun','JMHBM', 'https://freemusicarchive.org/music/beat-mekanik/euphoria/outrun/'],
+  ['night-drive','Night Drive','1000 Handz', 'https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-synthwave-instrumentals/night-drive-4/'],
+  ['fun-indie','Fun Upbeat Indie Rock','Music for Creators', 'https://freemusicarchive.org/music/fretbound/single/fun-upbeat-indie-rock/'],
+  ['i-feel-you','I Feel You','Kevin MacLeod',kSource('USUAN1100841')],
+  ['riptide','Riptide','Kevin MacLeod',kSource('USUAN1100095')]
  ].map(([id,name,artist,source])=>Object.freeze({id,name,nameEn:name,artist,source,sourceUrl:source,license,licenseUrl,src:'./music-'+id+'.mp3'}));
  const lists=Object.freeze([
   ['kickoff','К дню матча','Kickoff',[7,8,9,10]],
   ['night','Тихий вечер','Quiet Evening',[0,1,2,3]],
   ['garage','Лаунж и джаз','Lounge & Jazz',[4,5,6]],
-  ['arena','День матча','Matchday Mix',[1,6,3,5,0,4,2]]
+  ['arena','День матча','Matchday Mix',[1,6,3,5,0,4,2]],
+  ['synthwave','Синтвейв','Synthwave',[11,12,13]],
+  ['indie','Инди-рок','Indie Rock',[14,15,16]]
  ].map(([id,name,nameEn,order])=>Object.freeze({id,name,nameEn,tracks:Object.freeze(order.map(i=>tracks[i]))})));
  const credits=Object.freeze(tracks);
  function create(o={}){
