@@ -94,6 +94,37 @@
   const legendBoost=Object.fromEntries(['pace','dribble','shot','defense','pass','physical'].map(s=>[s,Math.min(99,legend[s]+12)]));
   base.push(make({...legend,...legendBoost,id:'icon-'+legend.id,baseId:legend.id,rate:99,skills:5,weak:5,
    series:'Икона лиги',seriesEn:'League Icon',chase:true},'promo'));
+  // Keep the entire earlier generation above untouched, including its order
+  // and name de-duplication, so existing saved players keep their identity.
+  const expansion={
+   bronze:{count:33,first:29,min:49,span:19},
+   silver:{count:31,first:29,min:67,span:13},
+   gold:{count:29,first:25,min:79,span:10},
+   elite:{count:24,first:15,min:88,span:9}
+  };
+  const academy=[];
+  for(const [tier,{count,first,min,span}] of Object.entries(expansion))for(let i=0;i<count;i++){
+   const id=tier+'-'+String(first+i).padStart(2,'0');
+   let n=0,name='';
+   do {name=given[pick(id,'new-name'+n,given.length)]+' '+surnames[pick(id,'new-surname'+n,surnames.length)];n++;}
+   while(used.has(name)&&n<=80);
+   if(used.has(name))name+=' '+(first+i);
+   used.add(name);
+   const person=make({id,name,role:roles[(i+(tier==='bronze'?0:1))%4],rate:min+pick(id,'academyrate',span)},tier);
+   const specialty=person.role==='ВР'?['defense','pass']:person.role==='ЗЩ'?['physical','defense']:person.role==='ПЗ'?['pass','dribble']:['shot','pace'];
+   const k=specialty[pick(id,'specialist',specialty.length)], adjustment=3+pick(id,'boost',5);
+   person[k]=Math.min(99,person[k]+adjustment);
+   base.push(person);if(tier==='gold'||tier==='elite')academy.push(person);
+  }
+  for(const [i,c] of academy.filter((_,i)=>i%4===0).entries()){
+   const defenseTheme=c.role==='ВР'||c.role==='ЗЩ',style=i%2===0?'street':'captain';
+   const peaks=defenseTheme?['defense','physical']:style==='street'?['dribble','pace']:['pass','shot'];
+   const boosted=Object.fromEntries(['pace','dribble','shot','defense','pass','physical'].map(s=>[s,Math.min(99,c[s]+(peaks.includes(s)?9:4))]));
+   base.push(make({...c,...boosted,id:style+'-'+c.id,baseId:c.id,rate:Math.min(98,c.rate+(c.tier==='gold'?8:4)),
+    skills:Math.min(5,c.skills+(defenseTheme?0:1)),weak:Math.min(5,c.weak+1),
+    series:style==='street'?'Уличные звёзды':'Капитанская серия',
+    seriesEn:style==='street'?'Street Stars':'Captain Series'},'promo'));
+  }
   return base;
  }
  function roll(rng){
@@ -124,12 +155,26 @@
   for(const {card,duplicate} of got)if(duplicate)state.coins+=25;else state.owned.push(card.id);
   return got;
  }
- function exchange(state,ids,cards,rng=Math.random){
-  if(!Array.isArray(ids)||ids.length!==10||new Set(ids).size!==10||!Array.isArray(state?.owned))return null;
-  const byId=new Map(cards.map(c=>[c.id,c]));
-  const equipped=new Set([...(state.slots||[]),...(state.streetSlots||[]),...(state.clubBench||[])]);
-  if(ids.some(id=>!state.owned.includes(id)||equipped.has(id)||!['bronze','silver'].includes(byId.get(id)?.tier)))return null;
-  const gold=cards.filter(c=>c.tier==='gold'),newGold=gold.filter(c=>!state.owned.includes(c.id)),pool=newGold.length?newGold:gold;
+ const challenges=Object.freeze(Object.fromEntries([
+  {id:'bronze',name:'Открытие сезона',nameEn:'Season Kickoff',description:'Обменяй 4 бронзовых карточки на серебряного игрока.',descriptionEn:'Exchange 4 bronze cards for a silver player.',count:4,tiers:['bronze'],rewardTier:'silver'},
+  {id:'silver',name:'Вторая лига',nameEn:'Second Division',description:'Обменяй 6 серебряных карточек на золотого игрока.',descriptionEn:'Exchange 6 silver cards for a gold player.',count:6,tiers:['silver'],rewardTier:'gold'},
+  {id:'gold',name:'Золотой состав',nameEn:'Golden Lineup',description:'Обменяй 7 золотых карточек на элитного игрока.',descriptionEn:'Exchange 7 gold cards for an elite player.',count:7,tiers:['gold'],rewardTier:'elite'},
+  {id:'elite',name:'Ночной финал',nameEn:'Night Final',description:'Обменяй 5 элитных карточек на промо-игрока. Икона 99 не входит в награду.',descriptionEn:'Exchange 5 elite cards for a promo player. The 99 Icon is not in this reward.',count:5,tiers:['elite'],rewardTier:'promo'},
+  {id:'special',name:'Сухой матч',nameEn:'Clean Sheet',description:'Обменяй 2 золотых или элитных вратарей и 3 защитников тех же редкостей на промо-защитника или вратаря.',descriptionEn:'Exchange 2 gold or elite goalkeepers and 3 defenders of those tiers for a promo keeper or defender.',count:5,tiers:['gold','elite'],roles:['ВР','ЗЩ'],roleCounts:{'ВР':2,'ЗЩ':3},rewardTier:'promo',rewardRoles:['ВР','ЗЩ'],choose:chosen=>chosen.filter(c=>c.role==='ВР').length===2},
+  {id:'classic',name:'Классический обмен',nameEn:'Classic Exchange',description:'Обменяй любые 10 бронзовых и серебряных карточек на золотую.',descriptionEn:'Exchange any 10 bronze and silver cards for a gold player.',count:10,tiers:['bronze','silver'],rewardTier:'gold'}
+ ].map(c=>[c.id,Object.freeze({...c,tiers:Object.freeze(c.tiers),eligible:c2=>!!c2&&c.tiers.includes(c2.tier)&&(!c.roles||c.roles.includes(c2.role))})])));
+ const protectedIds=state=>new Set(['slots','streetSlots','sevenSlots','clubBench'].flatMap(k=>Array.isArray(state[k])?state[k]:[]));
+ function isChallengeEligible(state,id,card){
+  const c=Object.hasOwn(challenges,id)?challenges[id]:null;
+  return !!(c&&c.eligible(card)&&Array.isArray(state?.owned)&&state.owned.includes(card.id)&&!protectedIds(state).has(card.id));
+ }
+ function exchangeChallenge(state,id,ids,cards,rng=Math.random){
+  const challenge=Object.hasOwn(challenges,id)?challenges[id]:null;
+  if(!challenge||!Array.isArray(ids)||ids.length!==challenge.count||new Set(ids).size!==ids.length||!Array.isArray(state?.owned)||!Array.isArray(cards))return null;
+  const byId=new Map(cards.map(c=>[c.id,c])),selected=ids.map(id=>byId.get(id));
+  if(!selected.every(card=>isChallengeEligible(state,id,card))||challenge.choose&&!challenge.choose(selected))return null;
+  const reward=cards.filter(c=>c.tier===challenge.rewardTier&&!c.chase&&(!challenge.rewardRoles||challenge.rewardRoles.includes(c.role))),owned=new Set(state.owned);
+  const candidates=reward.filter(c=>!owned.has(c.id)),pool=candidates.length?candidates:reward;
   if(!pool.length)return null;
   const card=pool[Math.floor(roll(rng)*pool.length)],used=new Set(ids);
   state.owned=state.owned.filter(id=>!used.has(id));
@@ -137,10 +182,17 @@
   else if(Number.isFinite(state.coins))state.coins+=25;
   return card;
  }
- const code='LIGA-TEST',testCoins=6500;
+ function exchange(state,ids,cards,rng=Math.random){return exchangeChallenge(state,'classic',ids,cards,rng);}
+ const code='LIGA-TEST',testCoins=6500,promoCodes=Object.freeze({
+  [code]:testCoins,'LIGA-KICKOFF':2500,'LIGA-STREET':5000,'LIGA-NIGHT':10000
+ });
  function redeem(state,value){
-  if(state?.testRedeemed||String(value||'').trim().toUpperCase()!==code||!Number.isFinite(state?.coins))return false;
-  state.testRedeemed=true;state.coins+=testCoins;return true;
+  const cleaned=String(value||'').trim().toUpperCase();
+  if(!Object.hasOwn(promoCodes,cleaned)||!Number.isFinite(state?.coins)||(cleaned===code&&state.testRedeemed))return false;
+  const already=Array.isArray(state.redeemedCodes)?state.redeemedCodes.filter(c=>Object.hasOwn(promoCodes,c)):[];
+  if(already.includes(cleaned))return false;
+  state.redeemedCodes=[...new Set(already),cleaned];if(cleaned===code)state.testRedeemed=true;
+  state.coins+=promoCodes[cleaned];return true;
  }
- return Object.freeze({profile,bench,extend,packs,openPack,exchange,redeem,code,testCoins,roles,translit});
+ return Object.freeze({profile,bench,extend,packs,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
 });

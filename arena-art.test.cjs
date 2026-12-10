@@ -33,3 +33,37 @@ test('classic architecture and scaled kit markings are real world-space primitiv
  assert(a.ops.every(x=>x.method==='poly'&&x.args[0].length===4));
  assert.equal(A.kit(a.d,{x:0,z:0},'#fff','#333','plain'),false);
 });
+test('new arena geometries are distinct and deep enough to enclose a short pitch',()=>{
+ const field={x:22,z:14};
+ const a=recorder(),d=recorder(),m=recorder(),s=recorder();
+ A.street(a.d,{arena:{style:'alley'},field});
+ A.street(d.d,{arena:{style:'dockyard'},field});
+ A.stands(m.d,{arena:{style:'metro'},field});
+ A.stands(s.d,{arena:{style:'summit'},field});
+ for(const scene of [a,d,m,s]){assert(scene.ops.length>50);finite(scene.ops);}
+ assert.notDeepEqual(a.ops,d.ops);assert.notDeepEqual(m.ops,s.ops);
+});
+test('full renderer produces finite geometry while switching angles, animating the referee and moving goal net',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const sandbox={LigaArenaArt:A};sandbox.window=sandbox;
+ vm.runInNewContext(fs.readFileSync(require.resolve('./render.js'),'utf8'),sandbox);
+ let count=0;const grad={addColorStop:()=>{}};
+ const noop=(...args)=>{count++;finite(args);};
+ const c={createLinearGradient:()=>grad,createRadialGradient:()=>grad};
+ for(const fn of ['beginPath','moveTo','lineTo','fill','stroke','fillRect','closePath','clip','arc','save','restore','translate','scale','fillText'])c[fn]=noop;
+ const d=new sandbox.Liga3D({width:1066,height:700,getContext:()=>c});
+ const styles=['city','port','neon','court','dockyard','metro','summit','alley'];
+ const base={sky:['#131847','#4a809b'],turf:['#245650','#3c7855'],trim:'#d49d79',accent:'#fde3ae',seats:'#4a6078'};
+ for(const style of styles){
+  const street=['court','dockyard','alley'].includes(style),n=street?3:5;
+  const players=Array.from({length:2*n},(_,i)=>({id:i,skin:i%5,side:+(i>=n),x:(i-n)*3,z:(i%4-2)*3,dir:i>=n?Math.PI:0,vx:i%6,vz:3,slideAt:i===1?10:undefined,slideDir:.53,dive:i===2?10:undefined,diveDir:-1,jumpHeight:i===3?.65:0,sentOff:i===4,num:i+10,name:'A. Player',profile:{build:.87+i*.04,height:164+i*3,boots:'#6bbf94',hair:i%6},wiggle:i*.57,kick:i===0?10:undefined}));
+  const m={arena:{...base,style,street},t:10.20,n,field:{x:street?22:39,z:street?14:24,goal:street?3.3:5.25,bar:street?2.4:3},cfg:{camera:'tv'},home:{home:'#1b7a89',alt:'#dfcca0',pattern:'chevron'},awayColor:'#b95652',active:0,players,ref:{x:3,z:-2,dir:.8,signal:'yellow',until:11},ball:{x:8,y:1,z:0,spin:4},net:{at:10,dir:1,z:.2,y:.6,power:33}};
+  let prev;
+  for(let i=0;i<4;i++){m.cfg.camera=['tv','high','close','end'][i];d.render(m,false,500+i*16);if(prev)assert(Math.hypot(d.eye.x-prev.x,d.eye.y-prev.y,d.eye.z-prev.z)<15);prev=d.eye;}
+  d.render(m,true,610,'arenas');d.render(m,true,627,'kit');
+  m.drill={type:'penalty',aim:-.5,shot:0,wait:0};
+  for(let i=0;i<4;i++){m.cfg.camera=['tv','high','close','end'][i];d.render(m,false,645+i*16);}
+  assert(d.queue.length===0);
+ }
+ assert(count>1000);
+});

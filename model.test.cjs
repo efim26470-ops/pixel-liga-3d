@@ -65,3 +65,51 @@ test('strong pace cards move visibly faster even against the same AI setting',()
  for(const m of [a,b]){adv(m,80);adv(m,30,{x:1,sprint:true});}
  assert(b.players[4].x-a.players[4].x>.9);assert.equal(b.players[4].profile.weak,5);
 });
+test('pass types have different arcs and lead, and count attempted passes',()=>{
+ const variants=['pass','through','cross'].map(k=>{const m=L.create({},rnd);adv(m,80);assert(L.action(m,k,1,0));assert.equal(m.passes[0],1);assert.equal(m.ball.flight,k);return m;});
+ assert(variants[2].ball.vy>variants[0].ball.vy+3);
+ assert(variants[1].ball.vx>variants[0].ball.vx);
+});
+test('slide from behind records a foul, sends off a dangerous offender and gives a restart',()=>{
+ const m=L.create({},rnd);adv(m,80);
+ const p=m.players[m.active],v=m.players[m.n+2];
+ Object.assign(p,{x:6.62,z:0,dir:0,vx:0,vz:0});
+ Object.assign(v,{x:8,z:0,dir:0,vx:0,vz:0});
+ Object.assign(m.ball,{x:8.7,z:0,owner:v.id,lock:0});
+ m.grace=0;
+ assert(L.action(m,'slide',1,0));adv(m,1);
+ assert.equal(m.fouls[0],1);assert.equal(m.reds[0],1);
+ assert.equal(m.ref.signal,'red');assert(p.sentOff&&p.hidden);
+ assert.equal(m.phase,'restart');assert.equal(m.players[m.ball.owner].side,1);
+});
+test('a late but less severe side slide earns yellow instead of red',()=>{
+ const m=L.create({},rnd);adv(m,80);const p=m.players[m.active],v=m.players[m.n+2];
+ Object.assign(p,{x:7.18,z:-.68,dir:0,vx:0,vz:0});
+ Object.assign(v,{x:8,z:0,dir:0,vx:0,vz:0});
+ Object.assign(m.ball,{x:8.59,z:0,owner:v.id,lock:0});
+ m.grace=0;
+ assert(L.action(m,'slide',1,0));adv(m,1);
+ assert.equal(m.fouls[0],1);assert.equal(m.yellows[0],1);assert.equal(m.reds[0],0);
+});
+test('stationary ball does not accumulate rotation; moving ball does',()=>{
+ const m=L.create({mode:'penalty'},rnd);adv(m,70);assert.equal(m.ball.spin,0);
+ assert(L.action(m,'shot',0,0,.4));adv(m,10);assert.notEqual(m.ball.spin,0);
+});
+test('penalty guess changes position before shooting and allows card to be selected',()=>{
+ let m=L.create({mode:'penalty',drillCards:['e1']},()=>.64),k=m.players[m.n];
+ adv(m,85);assert(k.z>.30);
+ assert(L.setDrillTaker(m,'e1'));assert.equal(m.players[m.active].profile.id,'e1');assert.equal(m.ball.owner,m.active);
+});
+test('a blocked free kick and a saved penalty move away from contact during the result delay',()=>{
+ const m=L.create({mode:'freekick'},()=>.09);
+ assert(L.action(m,'shot',0,0,.22));
+ let i=0;while(m.drill.wait<=0&&i++<130)adv(m,1);
+ assert.equal(m.message,'СТЕНКА');
+ const x=m.ball.x;adv(m,8);assert(m.ball.x<x-.4);
+});
+test('normal goal stores net impact coordinates and referee moves during play',()=>{
+ const m=L.create({},rnd);adv(m,90);const pos=[m.ref.x,m.ref.z];
+ Object.assign(m.ball,{owner:null,x:38.95,z:1.9,y:.55,vx:41,vy:1,vz:0,lock:1});adv(m,1);
+ assert.equal(m.net.dir,1);assert(m.net.power>.5);assert(m.net.z>1);
+ assert.notDeepEqual([m.ref.x,m.ref.z],pos);
+});

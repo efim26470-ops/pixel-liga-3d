@@ -174,19 +174,113 @@
    range(5,i=>fan(d,x-3+i*1.45,.54,-f.z-4.05,i,x+43,['#b98860','#5d7791','#9d6a64']));
   }
  }
+ function alley(d,f){
+  streetFence(d,f,false);
+  const z=-f.z-10.0,facade='#716450';
+  for(let i=0;i<7;i++){
+   const x=-35+i*11.7,w=10.4+(i%3)*.65,h=9+noise(371+i)*9,q=z-2.1-(i%2)*2.8;
+   const wall=['#685c56','#8a735e','#795d54','#9b7d60','#656564','#7f6c64','#6b605c'][i];
+   d.box(x,-.15,q,w,h,4.8,wall);
+   const pz=q+2.42;
+   d.box(x,h-.41,q,w+.35,.36,5.08,'#594e52');
+   for(let j=0;j<3;j++){
+    const sx=x-2.8+j*2.8;
+    for(let k=0;k<4;k++){
+     const y=2.1+k*2.7;
+     if(y+1.6>h)continue;
+     d.box(sx,y,pz,1.43,1.55,.085,i%3===0?'#d7c58c':'#57525d');
+     d.box(sx,y-.11,pz+.13,1.64,.13,.31,facade);
+     if((i+j+k)%4===0){
+      d.box(sx,y+.01,pz+.36,1.27,.42,.49,'#675c54');
+      d.box(sx-.26,y+.39,pz+.36,.28,.14,.27,'#788550');
+     }
+    }
+   }
+  }
+  const shopZ=-f.z-5.8;
+  for(let i=0;i<3;i++){
+   const x=(i-1)*11;
+   d.box(x,0,shopZ,8.8,2.44,2.38,['#705345','#4c6564','#715c5d'][i]);
+   awning(d,x-4.4,x+4.4,shopZ+1.25,2.37,2.68,1.96,['#b9855c','#81a796','#9a6866'][i]);
+   for(let j=0;j<5;j++)d.box(x-3.54+j*1.76,1.96,shopZ+3.45,.75,.115,.22,'#d7b674');
+   d.box(x,0,shopZ+1.24,2.9,1.74,.07,'#4c4542');
+   d.box(x,2.55,shopZ+1.49,4.9,.51,.09,'#423e3d');
+  }
+  for(const x of [-21,18]){
+   d.box(x,.02,-f.z-3.16,4.40,.50,.94,'#6c6860');
+   d.box(x,.50,-f.z-3.26,4.70,.22,1.03,'#8e9b71');
+   range(4,i=>{const xx=x-1.6+i*1.08;d.box(xx,.66,-f.z-3.27,.58,.48+(i%2)*.28,.66,'#787f54');});
+  }
+ }
  function street(d,m){
   const f=m.field||{x:22,z:14};
   const industrial=m.arena.style==='dockyard';
   asphalt(d,f,industrial);
-  if(industrial)dock(d,f);else court(d,f);
+  if(industrial)dock(d,f);else if(m.arena.style==='alley')alley(d,f);else court(d,f);
  }
  function awning(d,a,b,z,depth,h0,h1,color){
   d.poly([v(a,h0,z),v(b,h0,z),v(b,h1,z+depth),v(a,h1,z+depth)],color,false);
   d.poly([v(a,h1,z+depth),v(b,h1,z+depth),v(b,h1-.26,z+depth),v(a,h1-.26,z+depth)],'#68737b',false);
  }
+ function skyline(d,P,style,trim){
+  const z=-P.z-23;
+  if(style==='metro'){
+   // An elevated rail gallery sits well behind the last occupied row, with open track below.
+   for(let i=0;i<9;i++){
+    const x=-P.x-12+i*(2*P.x+24)/8;
+    d.box(x,0,z,1.05,9.8,1.34,'#5b6674');
+    if(i>0){const prev=x-(2*P.x+24)/8;const len=x-prev;
+     d.box((prev+x)*.5,8.78,z,len,.72,4.12,'#586474');
+     d.box((prev+x)*.5,9.42,z+1.9,len,.24,.31,trim);
+    }
+   }
+   for(let i=0;i<8;i++){
+    const x=-P.x-5+i*(2*P.x+10)/7,h=12+noise(173+i)*18,z2=z-16-(i%2)*7;
+    d.box(x,-.2,z2,7+noise(i)*8,h,6.1,['#364250','#55525f','#424d61'][i%3]);
+    range(4,j=>{const y=4+j*3.1;if(h>y+1.05){
+     for(const a of [-1,0,1])d.box(x+a*1.65,y,z2+3.1,.71,1.02,.08,noise(i*7+j+a)>.43?'#d2aa84':'#65738c');
+    }});
+   }
+   for(let i=0;i<5;i++){
+    const x=-P.x*.41+i*5.15,q=z+.12;
+    d.box(x,9.66,q,4.94,1.65,2.54,i%2?'#8f8fa5':'#767a94');
+    for(let j=0;j<3;j++)d.box(x-1.50+j*1.5,10.66,q+1.28,1.0,.41,.13,'#c9b29a');
+    d.box(x,10.17,q+1.28,4.68,.22,.07,trim);
+   }
+   for(const x of [-P.x*.65,P.x*.65]){
+    d.box(x,0,-P.z-14,.34,6.54,.35,'#535a6b');
+    d.box(x,6.45,-P.z-13.77,3.8,.26,.56,'#5b6275');
+    d.box(x,6.52,-P.z-13.41,3.35,.17,.10,'#b8d5ea');
+   }
+  }else{
+   // Layered closed mountain silhouettes and a timber press hut; no giant plane over the spectators.
+   const palette=['#688191','#768f95','#567783','#597076'];
+   range(9,i=>{
+    const x=(-1+i*.265)*(P.x+60),w=28+noise(i+9)*19,h=14+noise(i+13)*22,q=z-25-(i%3)*6;
+    const a=v(x-w,-1,q+7),b=v(x+w,-1,q+8),c=v(x+2,h,q-2),t=v(x+7,h*.76,q+1),mid=v(x+12,-1,q+10);
+    d.poly([a,c,t,mid],palette[i%4]);d.poly([mid,t,c,b],palette[(i+2)%4]);
+    const snow=v(x-.8,h*.75+1,q+.1),snowB=v(x+9,h*.73,q+3.45);
+    d.poly([c,t,snowB,snow],i%2?'#dae7d8':'#c3dbe0');
+   });
+   for(let i=0;i<14;i++){
+    const x=-P.x-12+i*(P.x*2+24)/13,q=z+4+i%3*3,h=4.0+noise(i+61)*3.8;
+    d.box(x,0,q,.26,h*.78,.29,'#5b6157');
+    for(let k=0;k<3;k++){
+     const y=(k*.23+.25)*h,w=(.2-k*.045)*h;
+     for(const t of [-1,1])d.poly([v(x-w,y,q),v(x+w,y,q),v(x,y+h*.34,q-t*.15)],['#32564e','#41675a','#567366'][k]);
+    }
+   }
+   const q=-P.z-14,x=-P.x*.44;
+   d.box(x,0,q,9.8,3.67,4.8,'#7f7060');
+   awning(d,x-5.25,x+5.25,q-2.64,5.91,4.34,3.78,'#5d6e65');
+   d.box(x,2.09,q+2.44,7.88,.89,.12,'#9baca4');
+   for(let i=0;i<4;i++)d.box(x-2.7+i*1.8,1.81,q+2.51,.13,1.28,.13,'#59605a');
+  }
+ }
  function stands(d,m){
   const st=m.arena,trim=st.trim||st.accent||'#afb494';
-  if(st.style==='city'){
+  if(st.style==='metro'||st.style==='summit'){skyline(d,m.field||{x:39,z:24},st.style,trim);
+  }else if(st.style==='city'){
    // An open, asymmetric rooftop stand: broad canopy to the right, left terrace open to the skyline.
    const z=-42;
    for(const x of [6,18,30,42,49])d.box(x,0,z,.25,9.17,.31,'#736078');

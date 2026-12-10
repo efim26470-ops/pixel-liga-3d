@@ -3,6 +3,23 @@
 })(globalThis,function(){
  'use strict';
  const phrases=`
+Под|Match
+свисток.|night.
+Футбол 3 × 3, 5 × 5 и 7 × 7.|Football in 3v3, 5v5 and 7v7.
+08 АРЕН|08 VENUES
+Смещение камеры|Camera Offset
+Исполнитель|Set-Piece Taker
+Попытки|Attempts
+Голы|Goals
+Выбранные карточки уйдут из коллекции.|Selected cards will leave your collection.
+Выбери одно из испытаний клуба.|Choose a club challenge.
+Звук недоступен|Audio unavailable
+Метро «Восток»|East Metro
+Высота|Summit Park
+Кирпичный квартал|Brick District
+Закрытая городская арена с длинной двускатной крышей.|An indoor city ground with a long gabled roof.
+Открытые ярусные трибуны и горный горизонт.|Open terraces with a mountain skyline.
+Двор с граффити, лестницами и стальной оградой.|A graffiti-covered court with stairs and steel fences.
 Пиксельная лига 3D · Футбол 5×5|Pixel Liga 3D · Five-a-side football
 Пиксельная лига — браузерный футбол 5×5 в настоящем 3D.|Pixel Liga — play 3D football in your browser.
 Пиксельная лига 3D|Pixel Liga 3D
@@ -89,7 +106,7 @@
 Скорость|Pace
 Дриблинг|Dribbling
 Удар|Shoot
-Удары|Shooting
+Удары|Shots
 Защита|Defending
 Пас|Passing
 Передачи|Passing
@@ -421,6 +438,67 @@
 Формат, команды и уровень ИИ.|Match format, teams and AI difficulty.
 Элитные карточки|Elite Cards
 Язык, клавиши и тестовый промокод.|Language, controls and a test promo code.
+Телекамера|Broadcast
+Общий план|Wide
+У поля|Pitchside
+Из-за ворот|Behind Goal
+Настройки камеры|Camera Settings
+Приближение|Zoom
+Увеличение|Zoom
+Высота камеры|Camera Height
+Ракурс|View
+Навес|Lob
+Пас вразрез|Through Ball
+Разрезающий пас|Through Ball
+Подкат|Slide Tackle
+Подкаты|Slide Tackles
+Удары в створ|Shots on Target
+Владение|Possession
+Фолы|Fouls
+Фол|Foul
+Жёлтая карточка|Yellow Card
+Красная карточка|Red Card
+Жёлтые карточки|Yellow Cards
+Красные карточки|Red Cards
+Удаление|Sent Off
+Точность передач|Pass Accuracy
+Завершённые передачи|Completed Passes
+Отборы|Tackles
+Угловые|Corners
+Сэйвы|Saves
+Сейвы|Saves
+Статистика|Stats
+Статистика матча|Match Stats
+Итоги матча|Match Summary
+Дисциплина|Discipline
+Музыка|Music
+Плейлист|Playlist
+Сейчас играет|Now Playing
+Следующий трек|Next Track
+Предыдущий трек|Previous Track
+Громкость|Volume
+Игровые звуки|Game Audio
+Звуковые эффекты|Sound Effects
+Музыка в меню|Menu Music
+Судья|Referee
+Штрафной удар|Free Kick
+Офсайд|Offside
+Предупреждение|Booked
+Правила матча|Match Rules
+Включено|On
+Выключено|Off
+На усмотрение судьи|Referee's Decision
+Навык|Skill
+Уточни состав|Review Lineup
+Испытание|Challenge
+Выбор испытания|Choose a Challenge
+Собери состав|Build a Squad
+Требования|Requirements
+Награда|Reward
+Логотип клуба|Club Badge
+Фото игрока|Player Portrait
+Лицо игрока|Player Portrait
+Штрафной с игры|Match Free Kick
 Один матч против ИИ.|One match against the AI.
 3 × 3, маленькие ворота и игра от бортов.|3v3, small goals and rebounds off the boards.
 Полуфинал и финал.|A semifinal and a final.
@@ -497,6 +575,7 @@
   m=s.match(/^Пауза \((.+)\)$/);if(m)return 'Pause ('+tr(m[1])+')';
   m=s.match(/^(Пас \/ отбор|Смена игрока|Вверх|Вниз|Влево|Вправо|Удар|Рывок|Пауза): (.+)$/i);if(m)return tr(m[1])+': '+m[2].split(' / ').map(tr).join(' / ');
   m=s.match(/^ГОЛ · (.*)$/);if(m)return 'GOAL · '+(simple(m[1])??m[1]);
+  m=s.match(/^(ЖЁЛТАЯ КАРТОЧКА|КРАСНАЯ КАРТОЧКА|УДАЛЕНИЕ|ФОЛ|ШТРАФНОЙ УДАР)[: ·]+(.+)$/i);if(m)return tr(m[1])+' · '+m[2];
   m=s.match(/^((?:\d+\s+)?(?:[А-ЯЁ]+\s*)+) OVR$/);if(m)return tr(m[1])+' OVR';
   m=s.match(/^(.+?) (\d+\s*:\s*\d+) (.+?) · (\d+:\d+)$/);if(m)return tr(m[1])+' '+m[2]+' '+tr(m[3])+' · '+m[4];
   m=s.match(/^Удары: ([\d :]+) · Владение (\d+)%$/);if(m)return 'Shots: '+m[1]+' · Possession '+m[2]+'%';
@@ -523,7 +602,9 @@
   function walk(n){
    if(n.nodeType===3){
     const value=n.nodeValue, last=remembers.get(n), original=last?.output===value?last.original:value;
-    const output=text(original,lang);
+    const bare=original.trim(), group=n.parentElement;
+    const context=lang==='en'&&(bare==='Передачи'&&group?.closest?.('.matchStats')?'Passes':bare==='Удар'&&group?.closest?.('.playerStats')?'Shooting':null);
+    const output=context?original.replace(bare,context):text(original,lang);
     if(value!==output)n.nodeValue=output;
     if(output!==original)remembers.set(n,{original,output});else remembers.delete(n);
     return;

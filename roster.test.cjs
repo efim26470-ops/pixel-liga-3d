@@ -71,3 +71,48 @@ test('local LIGA-TEST code is case-insensitive, one-time and grants test coins',
  assert(roster.redeem(s,'  liga-test'));assert.equal(s.coins,450+roster.testCoins);
  assert.equal(roster.redeem(s,roster.code),false);
 });
+test('expanded catalog exceeds 200 while only one pack-only 99 exists',()=>{
+ assert(catalog.length>=200);
+ assert(catalog.some(c=>c.id.startsWith('street-')));
+ assert(catalog.some(c=>c.id.startsWith('captain-')));
+ assert.equal(new Set(catalog.filter(c=>!c.baseId).map(c=>c.name)).size,catalog.filter(c=>!c.baseId).length);
+ assert.equal(catalog.filter(c=>c.rate===99).length,1);
+});
+test('challenge ladder filters ownership, tier, active cards, and gives expected upgrades',()=>{
+ for(const id of ['bronze','silver','gold','elite']){
+  const s=game(),c=roster.challenges[id];
+  const cards=catalog.filter(card=>c.tiers.includes(card.tier)).slice(0,c.count);
+  s.owned=cards.map(x=>x.id);
+  assert(roster.isChallengeEligible(s,id,cards[0]));
+  assert(!roster.isChallengeEligible(s,'unknown',cards[0]));
+  s.sevenSlots=[cards[0].id];
+  assert(!roster.isChallengeEligible(s,id,cards[0]));
+  assert.equal(roster.exchangeChallenge(s,id,s.owned,catalog,()=>.9999),null);
+  delete s.sevenSlots;
+  const reward=roster.exchangeChallenge(s,id,s.owned,catalog,()=>.9999);
+  assert.equal(reward.tier,c.rewardTier);
+  assert(!reward.chase);
+  assert.deepEqual(s.owned,[reward.id]);
+ }
+});
+test('Clean Sheet requires an exact keeper/defender combination and yields one of those positions',()=>{
+ const s=game(),c=roster.challenges.special,matching=catalog.filter(c.eligible);
+ const keepers=matching.filter(x=>x.role==='ВР').slice(0,3);
+ const defenders=matching.filter(x=>x.role==='ЗЩ').slice(0,3);
+ s.owned=[...keepers,...defenders].map(x=>x.id);
+ const wrong=s.owned.slice(0,5),right=[...s.owned.slice(0,2),...s.owned.slice(3)];
+ assert.equal(roster.exchangeChallenge(s,c.id,wrong,catalog),null);
+ assert.equal(s.owned.length,6);
+ const reward=roster.exchangeChallenge(s,c.id,right,catalog);
+ assert.equal(s.owned.length,2);
+ assert.equal(reward.tier,'promo');assert(c.rewardRoles.includes(reward.role));assert(!reward.chase);
+});
+test('new promo codes are independent of one another and of legacy saves',()=>{
+ const s={...game(),testRedeemed:true};
+ assert.equal(roster.redeem(s,roster.code),false);
+ for(const code of Object.keys(roster.promoCodes).filter(c=>c!==roster.code)){
+  const coins=s.coins;assert(roster.redeem(s,code));assert.equal(s.coins,coins+roster.promoCodes[code]);
+  assert.equal(roster.redeem(s,code),false);
+ }
+ assert.equal(s.redeemedCodes.length,3);
+});

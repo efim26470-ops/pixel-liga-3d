@@ -52,3 +52,12 @@ test('translates new expansion screens and live match strings',()=>{
  ];
  for(const [ru,en] of samples)assert.equal(L.text(ru,'en'),en,ru);
 });
+test('translates broadcast, discipline, music and advanced controls labels',()=>{
+ for(const [ru,en] of [
+  ['Общий план','Wide'],['У поля','Pitchside'],['Из-за ворот','Behind Goal'],
+  ['Навес','Lob'],['Пас вразрез','Through Ball'],['Подкат','Slide Tackle'],
+  ['Удары в створ','Shots on Target'],['Фолы','Fouls'],
+  ['Красные карточки','Red Cards'],['Следующий трек','Next Track'],
+  ['Удаление · Орлов','Sent Off · Орлов'],['ШТРАФНОЙ УДАР','FREE KICK'],
+ ]) assert.equal(L.text(ru,'en'),en);
+});

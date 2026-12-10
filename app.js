@@ -1,7 +1,8 @@
 'use strict';
 const M=window.LIGA,$=x=>document.getElementById(x);
 let raw=null;try{raw=localStorage.getItem(M.KEY);}catch{}
-const state=M.load(raw), C=window.LigaControls, R=window.LigaRoster, L=window.LigaLocale;
+const state=M.load(raw), C=window.LigaControls, R=window.LigaRoster, L=window.LigaLocale, Portrait=window.LigaPortraits, Music=window.LigaMusic;
+const music=Music.create();music.setList(state.music.list);music.setVolume(state.music.volume);
 const tr=x=>L.text(x,state.lang), nameOf=p=>state.lang==='en'?(p.nameEn||L.name(p.name,'en')):p.name;
 let keys=C.fresh(), capturing=null;
 try{keys=C.load(localStorage.getItem(C.key));}catch{}
@@ -9,7 +10,7 @@ function saveKeys(){try{localStorage.setItem(C.key,JSON.stringify(keys));}catch{
 const keyText=a=>keys[a].map(C.label).join(' / ');
 function keyCaps(a){return keys[a].map(k=>'<kbd>'+esc(C.label(k))+'</kbd>').join(' / ');}
 function updateHints(){
- $('desktopKeys').innerHTML=['up','down','left','right'].map(keyCaps).join(' · ')+' <span>движение</span> '+[['pass','пас / отбор'],['shot','удержать и отпустить: удар'],['run','рывок'],['switch','сменить игрока']].map(([a,l])=>'<span>'+keyCaps(a)+' '+l+'</span>').join('');
+ $('desktopKeys').innerHTML=['up','down','left','right'].map(keyCaps).join(' · ')+' <span>движение</span> '+[['pass','пас / отбор'],['through','пас вразрез'],['cross','навес'],['slide','подкат'],['shot','удержать и отпустить: удар'],['run','рывок'],['switch','сменить игрока']].map(([a,l])=>'<span>'+keyCaps(a)+' '+l+'</span>').join('');
  $('pause').title=tr('Пауза')+' ('+keyText('pause')+')';L.apply($('desktopKeys'),state.lang);
 }
 function controlsPage(){
@@ -28,14 +29,14 @@ const held=new Set(), touch=new Set();
 const money=n=>new Intl.NumberFormat(state.lang==='en'?'en-US':'ru-RU').format(n);
 const esc=x=>String(x).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
 const roles=['ВР','ЗЩ','ПЗ','ПЗ','НП','НП','НП'];
-let selectedSub=null,selectedSbc=new Set(),collectionTier='all';
+let selectedSub=null,selectedSbc=new Set(),collectionTier='all',challengeId='bronze';
 function save(){try{localStorage.setItem(M.KEY,JSON.stringify(state));}catch{}$('navcoins').textContent=money(state.coins);}
 function toast(s){clearTimeout(toss);$('toast').hidden=false;$('toast').textContent=tr(s);toss=setTimeout(()=>$('toast').hidden=true,2400);}
 function title(a,b){return '<div class="sectionTitle"><h2>'+esc(a)+'</h2><p>'+esc(b||'')+'</p></div>'}
 function options(arr, val, name=x=>x.name){return arr.map((x,i)=>'<option value="'+i+'"'+(i===val?' selected':'')+'>'+esc(name(x))+'</option>').join('');}
 function cardHtml(c,desc='',index=null){
  const attr=index===null?'data-profile="'+esc(c.id)+'"':'data-player="'+index+'"';
- return '<article class="futcard" data-rarity="'+esc(c.rarity||'Команда')+'" data-tier="'+esc(c.tier||'team')+'"><button class="cardBody" '+attr+'><span class="ovr">'+c.rate+' <small class="role">'+esc(c.role)+'</small></span><strong data-no-translate>'+esc(nameOf(c))+'</strong><small>'+esc(desc||(state.lang==='en'?c.seriesEn||c.rarityEn:c.series||c.rarity)||'Профиль игрока')+'</small></button></article>';
+ return '<article class="futcard" data-rarity="'+esc(c.rarity||'Команда')+'" data-tier="'+esc(c.tier||'team')+'"><button class="cardBody" '+attr+'><span class="ovr">'+c.rate+' <small class="role">'+esc(c.role)+'</small></span><span class="face" aria-hidden="true">'+Portrait.svg(c)+'</span><strong data-no-translate>'+esc(nameOf(c))+'</strong><small>'+esc(desc||(state.lang==='en'?c.seriesEn||c.rarityEn:c.series||c.rarity)||'Профиль игрока')+'</small></button></article>';
 }
 const navLink=(dest,label)=>'<button type="button" class="outline" data-go="'+dest+'">'+label+'</button>';
 const mainTabs={modes:'Режимы',arenas:'Арены',matchSetup:'Параметры матча',training:'Тренировка'};
@@ -48,7 +49,7 @@ const statKeys=[['pace','Скорость'],['dribble','Дриблинг'],['sho
 function profile(c){
  if(!c)return;
  const side=c.foot==='L'?'Левая':'Правая', body=c.build>1.085?'Мощное':c.build<.94?'Лёгкое':'Среднее';
- showDialog('<div class="profileTop"><span class="kick">Профиль игрока</span><h2 data-no-translate>'+esc(nameOf(c))+'</h2><p>'+esc(c.role)+' · '+c.rate+' OVR</p></div><div class="playerStats">'+
+ showDialog('<div class="profileTop"><span class="face" aria-hidden="true">'+Portrait.svg(c)+'</span><span class="kick">Профиль игрока</span><h2 data-no-translate>'+esc(nameOf(c))+'</h2><p>'+esc(c.role)+' · '+c.rate+' OVR</p></div><div class="playerStats">'+
  statKeys.map(([k,a])=>'<div><span>'+a+'</span><meter min="1" max="99" value="'+c[k]+'"></meter><b>'+c[k]+'</b></div>').join('')+
  '</div><div class="profileFacts"><div><small>Рост</small><b>'+c.height+' <span>см</span></b></div><div><small>Телосложение</small><b>'+body+'</b></div><div><small>Рабочая нога</small><b>'+side+'</b></div><div><small>Слабая нога</small><b>'+c.weak+' / 5</b></div><div><small>Финты</small><b>'+c.skills+' / 5</b></div><div><small>Бутсы</small><i class="swatch" style="--b:'+c.boots+'"></i></div></div>',[['Закрыть']]);
 }
@@ -60,7 +61,7 @@ function switchTab(t){
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===navTab)));
  $('hero').hidden=t!=='play';render();window.scrollTo(0,0);
 }
-function displayArena(cfg){return M.stadiums[cfg.format===3?3+cfg.streetArena:cfg.stadium];}
+function displayArena(cfg){return M.getArena(cfg);}
 function squadCard(c,idx){return '<div class="rosterDrop" data-drag="'+idx+'" draggable="true">'+cardHtml(c,'',idx)+'<button class="slotAction" data-pick="'+idx+'" aria-pressed="'+(idx===selectedSub)+'">'+(idx===selectedSub?'Выбран':'Поменять')+'</button></div>';}
 const modeTile=(label,action,detail)=>'<button class="modeCard" data-mode="'+action+'"><b>'+label+'</b><span>'+detail+'</span></button>';
 function packInfo(k,p){
@@ -76,6 +77,33 @@ function rivalIds(tier,team,n){
  const c=pool[(team*3+i*5)%pool.length];if(c)chosen.add(c.id);return c?.id||null;
  });
 }
+const cameraNames={tv:'Телетрансляция',high:'Общий план',close:'У поля',end:'Из-за ворот'};
+function cameraSettings(cfg=state.config){
+ return '<div class="cameraOptions"><label>Камера<select data-camera="camera">'+Object.entries(cameraNames).map(([v,l])=>'<option value="'+v+'" '+(cfg.camera===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+ '<label>Приближение<input data-camera="cameraZoom" type="range" min="0.8" max="1.2" step="0.05" value="'+cfg.cameraZoom+'"></label><label>Смещение камеры<input data-camera="cameraPan" type="range" min="-1" max="1" step="0.1" value="'+(cfg.cameraPan||0)+'"></label></div>';
+}
+const choiceText=p=>state.lang==='en'?p.nameEn:p.name;
+function musicPanel(){
+ const now=music.current();
+ return '<div class="box musicPanel"><h2>Музыка</h2><label>Плейлист<select id="musicList">'+Music.lists.map(l=>'<option value="'+l.id+'" '+(now.listId===l.id?'selected':'')+' data-no-translate>'+esc(choiceText(l))+'</option>').join('')+'</select></label>'+
+ '<div class="panelActions"><button type="button" class="outline" id="musicToggle">'+(now.playing?'Выключить музыку':'Включить музыку')+'</button><button type="button" class="outline" id="musicNext">Следующий трек</button></div>'+
+ '<label>Громкость<input id="musicVolume" type="range" min="0" max="1" step="0.05" value="'+now.volume+'"></label><small id="nowPlaying" data-no-translate>'+esc(choiceText(now.track))+'</small></div>';
+}
+function updateMusic(){
+ const now=music.current();muted=!now.playing;$('sound').setAttribute('aria-pressed',String(now.playing));$('sound').setAttribute('aria-label',tr(now.playing?'Выключить звук':'Включить звук'));if($('musicToggle'))$('musicToggle').textContent=tr(now.playing?'Выключить музыку':'Включить музыку');
+ if($('nowPlaying'))$('nowPlaying').textContent=choiceText(now.track);
+}
+if(music.onChange)music.onChange(updateMusic);
+function takerSelect(type,opts,current){
+ return '<label class="inlineField">Исполнитель<select data-taker="'+type+'">'+opts.map(c=>'<option value="'+esc(c.id)+'" '+(current===c.id?'selected':'')+' data-no-translate>'+esc(nameOf(c))+' · '+c.shot+' '+(state.lang==='en'?'SHO':'УД')+'</option>').join('')+'</select></label>';
+}
+function takers(){return [...M.roster(M.teams[state.config.home]),...M.cards.filter(c=>state.owned.includes(c.id))];}
+function matchStats(x){
+ if(x.drill)return '<div class="compactDrill"><span>Попытки</span> <b>'+x.drill.attempts+'</b> · <span>Голы</span> <b>'+x.drill.goals+'</b> · <span>Серия</span> <b>'+x.drill.streak+'</b></div>';
+ const [h,a]=x.possession,total=h+a, home=total?Math.round(h/total*100):50;
+ const rows=[['Владение',[home+'%',(100-home)+'%']],['Удары',x.shots],['Удары в створ',x.onTarget],['Передачи',x.passes.map((n,i)=>x.complete[i]+'/'+n)],['Фолы',x.fouls],['Жёлтые карточки',x.yellows],['Красные карточки',x.reds]];
+ return '<table class="matchStats"><thead><tr><th data-no-translate>'+esc(x.home.abbr)+'</th><th>Статистика</th><th data-no-translate>'+esc(x.away.abbr)+'</th></tr></thead><tbody>'+rows.map(([name,[a,b]])=>'<tr><td>'+a+'</td><th scope="row">'+name+'</th><td>'+b+'</td></tr>').join('')+'</tbody></table>';
+}
 function render(){
  save();
  const p=$('page'),cfg=state.config,n=cfg.format;
@@ -89,7 +117,7 @@ function render(){
   p.innerHTML=back()+title('Режимы','Выбери, во что сыграть.')+
    '<div class="modeGrid">'+modeTile('Быстрый матч','quick','Один матч против ИИ.')+modeTile('Уличный футбол','street','3 × 3, маленькие ворота и игра от бортов.')+modeTile('Кубок лиги','cup','Полуфинал и финал.')+modeTile('Матч клуба','club','Испытай карточки на поле.')+'</div>';
  }else if(tab==='arenas'){
-  const choices=n===3?M.stadiums.slice(3):M.stadiums.slice(0,3);
+  const choices=n===3?M.arenas.street:M.arenas.standard;
   p.innerHTML=back()+title('Арены','Выбранная арена сразу появится в 3D.')+'<div class="chipRow">'+formats(n)+'</div><div class="stadiums">'+
    choices.map((a,i)=>'<button class="arenaCard" style="--a:'+a.accent+'" data-stadium="'+i+'" aria-pressed="'+(a===arena)+'"><span class="kick">'+a.era+'</span><strong>'+esc(a.name)+'</strong><p>'+esc(a.desc)+'</p></button>').join('')+'</div>';
  }else if(tab==='matchSetup'){
@@ -101,7 +129,8 @@ function render(){
    '<div class="panelActions">'+navLink('squad','Состав')+navLink('arenas','Арены')+'<button class="primary" data-mode="quick">Начать матч</button></div></div>';
  }else if(tab==='training'){
   p.innerHTML=back()+title('Тренировка','Свободная игра и стандарты без таймера.')+'<div class="modeGrid">'+
-   modeTile('Свободная игра','practice','Потренируй пас, отбор и удар.')+modeTile('Пенальти','penalty','Выбери угол белой стрелкой.')+modeTile('Штрафные','freekick','Подбери силу, чтобы перебросить стенку.')+'</div>';
+   modeTile('Свободная игра','practice','Потренируй пас, отбор и удар.')+modeTile('Пенальти','penalty','Выбери угол белой стрелкой.')+modeTile('Штрафные','freekick','Подбери силу, чтобы перебросить стенку.')+'</div>'+
+   '<div class="box form">'+takerSelect('penalty',takers(),state.drillTakers.penalty||takers()[4].id)+takerSelect('freekick',takers(),state.drillTakers.freekick||takers()[4].id)+'</div>';
  }else if(tab==='squad'){
   const roster=M.roster(team),list=M.line(state,n);
   p.innerHTML=title('Состав','Перетащи карточку на другую или нажми «Поменять» у двух игроков.')+
@@ -124,14 +153,15 @@ function render(){
    '<label class="inlineField">Редкость<select id="tierFilter">'+[['all','Все'],['bronze','Бронза'],['silver','Серебро'],['gold','Золото'],['elite','Элита'],['promo','Промо']].map(([v,l])=>'<option value="'+v+'" '+(collectionTier===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
    (owned.length?'<div class="cardGrid">'+owned.map(c=>cardHtml(c)).join('')+'</div>':'<div class="box"><p>Здесь пока нет карточек.</p>'+navLink('store','Магазин')+'</div>');
  }else if(tab==='exchange'){
-  const eligible=M.cards.filter(c=>state.owned.includes(c.id)&&!state.slots.includes(c.id)&&['bronze','silver'].includes(c.tier));
+  const challenge=R.challenges[challengeId],eligible=M.cards.filter(c=>R.isChallengeEligible(state,challengeId,c));
   selectedSbc=new Set([...selectedSbc].filter(id=>eligible.some(c=>c.id===id)));
-  p.innerHTML=back('club')+title('Испытания','Обменяй 10 бронзовых или серебряных карточек на случайную золотую.')+
-    '<div class="box"><p>Карточки в составе защищены. Сданные карточки исчезнут из коллекции.</p><div class="panelActions"><button class="primary" id="exchangeGo" '+(selectedSbc.size===10?'':'disabled')+'><span>Обменять</span> <b id="exchangeCount">'+selectedSbc.size+' / 10</b></button></div></div>'+
+  p.innerHTML=back('club')+title('Испытания','Выбери одно из испытаний клуба.')+
+    '<div class="challengePicker">'+Object.values(R.challenges).map(c=>'<button class="outline" data-challenge="'+c.id+'" aria-pressed="'+(c.id===challengeId)+'" data-no-translate>'+esc(state.lang==='en'?c.nameEn:c.name)+'</button>').join('')+'</div>'+
+    '<div class="box"><p data-no-translate>'+esc(state.lang==='en'?challenge.descriptionEn:challenge.description)+'</p><p>Карточки в составе защищены. Сданные карточки исчезнут из коллекции.</p><div class="panelActions"><button class="primary" id="exchangeGo" '+(selectedSbc.size===challenge.count?'':'disabled')+'><span>Обменять</span> <b id="exchangeCount">'+selectedSbc.size+' / '+challenge.count+'</b></button></div></div>'+
     '<div class="cardGrid">'+eligible.map(c=>'<div>'+cardHtml(c)+'<label class="tradeCheck"><input type="checkbox" data-trade="'+c.id+'" '+(selectedSbc.has(c.id)?'checked':'')+'> <span>Выбрать</span></label></div>').join('')+'</div>';
  }else if(tab==='settings'){
   p.innerHTML=title('Настройки','Язык, клавиши и тестовый промокод.')+
-   '<div class="box inlineSettings"><label class="inlineField">Язык<select id="language"><option value="ru" '+(state.lang==='ru'?'selected':'')+'>Русский</option><option value="en" '+(state.lang==='en'?'selected':'')+'>English</option></select></label><form class="inlineField" id="promoForm"><label for="promoInput">Промокод</label><input id="promoInput" maxlength="24" autocomplete="off" placeholder="Введи код"><button class="outline">Применить</button></form></div>'+controlsPage();
+   '<div class="box inlineSettings"><label class="inlineField">Язык<select id="language"><option value="ru" '+(state.lang==='ru'?'selected':'')+'>Русский</option><option value="en" '+(state.lang==='en'?'selected':'')+'>English</option></select></label><form class="inlineField" id="promoForm"><label for="promoInput">Промокод</label><input id="promoInput" maxlength="24" autocomplete="off" placeholder="Введи код"><button class="outline">Применить</button></form></div>'+musicPanel()+'<div class="box"><h2>Камера</h2>'+cameraSettings()+'</div>'+controlsPage();
  }else if(tab==='kit'){
  const k=state.kit;
  p.innerHTML=title('Редактор формы','Твоя форма на поле и в меню')+
@@ -152,7 +182,7 @@ function showDialog(html,actions,{semifinal=false}={}){
   b.onclick=()=>{x.close();action?.();};$('dialogActions').append(b);}
  L.apply(x,state.lang);x.dataset.stop=semifinal?'1':'0';if(!x.open)x.showModal();
 }
-function help(){showDialog('<h2>Управление</h2><p>'+['up','down','left','right'].map(a=>keyCaps(a)+' '+C.actions[a].toLowerCase()).join(' · ')+'</p><p>'+[['pass','пас / отбор'],['shot','удержать и отпустить для удара'],['run','рывок'],['switch','смена игрока'],['pause','пауза']].map(([a,l])=>keyCaps(a)+' '+l).join(' · ')+'. Вверх или вниз при ударе задаёт направление внутри ворот.</p><p>На телефоне есть экранные кнопки. В тренировке нет ограничения по времени, а монеты не начисляются.</p>',[['Понятно'],['Настроить клавиши',()=>switchTab('settings')]]);}
+function help(){showDialog('<h2>Управление</h2><p>'+['up','down','left','right'].map(a=>keyCaps(a)+' '+C.actions[a].toLowerCase()).join(' · ')+'</p><p>'+[['pass','пас / отбор'],['through','пас вразрез'],['cross','навес'],['slide','подкат'],['shot','удержать и отпустить для удара'],['run','рывок'],['switch','смена игрока'],['pause','пауза']].map(([a,l])=>keyCaps(a)+' '+l).join(' · ')+'. Вверх или вниз при ударе задаёт направление внутри ворот.</p><p>На телефоне есть экранные кнопки. В тренировке нет ограничения по времени, а монеты не начисляются.</p>',[['Понятно'],['Настроить клавиши',()=>switchTab('settings')]]);}
 function setMode(k){
  if(!['quick','cup','club','practice','street','penalty','freekick'].includes(k))return;mode=k;if(k==='street')state.config.format=3;save();
  if(k==='cup'){cup={round:0,foe:state.config.away,final:(state.config.away+2)%M.teams.length};if(cup.final===state.config.home||cup.final===cup.foe)cup.final=(cup.final+1)%M.teams.length;if(cup.final===state.config.home||cup.final===cup.foe)cup.final=(cup.final+1)%M.teams.length;}
@@ -161,7 +191,7 @@ function setMode(k){
 }
 function start(){
  const n=mode==='street'?3:mode==='penalty'||mode==='freekick'?5:state.config.format;
- baseConfig={...state.config,lang:state.lang,format:n,kit:{...state.kit},squad:M.line(state,n),slots:[...state.slots],mode};
+ baseConfig={...state.config,lang:state.lang,drillTaker:state.drillTakers[mode],drillCards:[...state.owned],format:n,kit:{...state.kit},squad:M.line(state,n),slots:[...state.slots],mode};
  if(cup)baseConfig.away=cup.round===0?cup.foe:cup.final;
  if(mode==='practice')baseConfig.diff=0;
  baseConfig.awaySlots=rivalIds(state.config.rival,baseConfig.away,n);
@@ -217,16 +247,19 @@ function end(){
  }
  const gain=M.result(state,m,prize);save();beep(a>b?'goal':'pass');
  const label=a>b?'ПОБЕДА':a<b?'ПОРАЖЕНИЕ':'НИЧЬЯ';
- showDialog('<span class="kick">МАТЧ ЗАВЕРШЁН</span><h2>'+label+' · '+a+' : '+b+'</h2><p>'+esc(m.home.name)+' / '+esc(m.away.name)+'</p><p>Удары: '+m.shots.join(' : ')+' · Владение '+Math.round(m.possession[0]/Math.max(1,m.possession[0]+m.possession[1])*100)+'%</p><p>◆ +'+money(gain)+' монет. '+esc(note)+'</p>',next?[next,['В меню',quit]]:[['В меню',quit],['Ещё матч',()=>setMode(mode)]],{semifinal:true});
+ showDialog('<span class="kick">МАТЧ ЗАВЕРШЁН</span><h2>'+label+' · '+a+' : '+b+'</h2><p>'+esc(m.home.name)+' / '+esc(m.away.name)+'</p>'+matchStats(m)+'<p>◆ +'+money(gain)+' монет. '+esc(note)+'</p>',next?[next,['В меню',quit]]:[['В меню',quit],['Ещё матч',()=>setMode(mode)]],{semifinal:true});
 }
 function paused(){
  if(!m||m.ended||$('dialog').open)return;m.paused=true;shootAt=null;held.clear();touch.clear();
- showDialog('<h2>Пауза</h2><p>'+esc(m.home.name)+' '+m.score.join(' : ')+' '+esc(m.away.name)+' · '+timeStr()+'</p>',[['Продолжить',()=>{m.paused=false;}],['Другой ракурс',()=>{m.cfg.camera=m.cfg.camera==='high'?'tv':'high';m.paused=false;}],...(m.drill?[['Повторить попытку',()=>{m.paused=false;M.resetDrill(m);}]]:[]),['В меню',quit]]);
+ const selected=m.drill?takerSelect(m.drill.type,M.drillCandidates(m),m.drill.taker):'';
+ showDialog('<h2>Пауза</h2><p data-no-translate>'+esc(m.home.name)+' '+m.score.join(' : ')+' '+esc(m.away.name)+' · '+timeStr()+'</p>'+
+   matchStats(m)+selected+cameraSettings(m.cfg),
+   [['Продолжить',()=>{m.paused=false;}],...(m.drill?[['Повторить попытку',()=>{m.paused=false;M.resetDrill(m);}]]:[]),['В меню',quit]]);
 }
 function beep(kind){
  if(muted)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});
- const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='triangle';osc.connect(gain);gain.connect(audio.destination);osc.frequency.setValueAtTime(kind==='goal'?420:kind==='shoot'?185:270,t);
- osc.frequency.exponentialRampToValueAtTime(kind==='goal'?780:92,t+.13);gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);osc.start();osc.stop(t+.17);}catch{}
+ const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='triangle';osc.connect(gain);gain.connect(audio.destination);osc.frequency.setValueAtTime(kind==='whistle'?1350:kind==='goal'?420:kind==='shot'?185:270,t);
+ osc.frequency.exponentialRampToValueAtTime(kind==='whistle'?1170:kind==='goal'?780:92,t+.13);gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);osc.start();osc.stop(t+.17);}catch{}
 }
 const has=g=>touch.has(g)||keys[g].some(k=>held.has(k));
 function inputs(){return{x:Number(has('right'))-Number(has('left')),z:Number(has('down'))-Number(has('up')),sprint:has('run')};}
@@ -247,7 +280,7 @@ document.addEventListener('keydown',e=>{
  const action=C.owner(keys,e.code);if(!action)return;
  e.preventDefault();held.add(e.code);if(e.repeat)return;
  if(action==='pause'){paused();return;}
- if(action==='pass')goAction('pass');if(action==='shot')shootStart();if(action==='switch')goAction('switch');
+ if(['pass','through','cross','slide','switch'].includes(action))goAction(action);if(action==='shot')shootStart();
 });
 document.addEventListener('keyup',e=>{
  const active=held.delete(e.code);if(active&&keys.shot.includes(e.code)&&shootAt!==null){e.preventDefault();goAction('shot');}
@@ -272,9 +305,12 @@ $('page').addEventListener('click',e=>{
   else{swapLine(selectedSub,k);return;}render();
  }
  if(b.dataset.format){state.config.format=Number(b.dataset.format);selectedSub=null;render();}
- if(b.id==='exchangeGo'&&selectedSbc.size===10){
-  showDialog('<h2>Подтвердить обмен</h2><p>Десять выбранных карточек уйдут из коллекции.</p>',[['Обменять',()=>{
-   const reward=R.exchange(state,[...selectedSbc],M.cards);
+ if(b.id==='musicToggle'){if(music.current().playing)music.pause();else music.play().then(ok=>{if(!ok)toast('Звук недоступен');});updateMusic();}
+ if(b.id==='musicNext'){music.next();updateMusic();}
+ if(b.dataset.challenge&&R.challenges[b.dataset.challenge]){challengeId=b.dataset.challenge;selectedSbc.clear();render();return;}
+ if(b.id==='exchangeGo'&&selectedSbc.size===R.challenges[challengeId].count){
+  showDialog('<h2>Подтвердить обмен</h2><p>Выбранные карточки уйдут из коллекции.</p>',[['Обменять',()=>{
+   const reward=R.exchangeChallenge(state,challengeId,[...selectedSbc],M.cards);
    if(!reward){toast('Обмен недоступен');return;}
    selectedSbc.clear();render();beep('goal');showDialog('<h2>Новая карточка</h2><div class="cardGrid">'+cardHtml(reward)+'</div>',[['Готово']]);
   }],['Отмена']]);
@@ -292,11 +328,14 @@ $('page').addEventListener('click',e=>{
 $('page').addEventListener('change',e=>{
  const t=e.target,d=t.dataset,val=t.value;
  if(t.id==='language'){state.lang=val==='en'?'en':'ru';applyLanguage();render();return;}
+ if(t.id==='musicList'){state.music.list=val;music.setList(val);save();updateMusic();return;}
+ if(d.taker){state.drillTakers[d.taker]=val;save();return;}
+ if(d.camera){setCameraInput(t);return;}
  if(t.id==='tierFilter'){collectionTier=val;render();return;}
  if(d.trade){
-  if(t.checked&&selectedSbc.size>=10){t.checked=false;return;}
+  if(t.checked&&selectedSbc.size>=R.challenges[challengeId].count){t.checked=false;return;}
   if(t.checked)selectedSbc.add(d.trade);else selectedSbc.delete(d.trade);
-  $('exchangeCount').textContent=selectedSbc.size+' / 10';$('exchangeGo').disabled=selectedSbc.size!==10;
+  $('exchangeCount').textContent=selectedSbc.size+' / '+R.challenges[challengeId].count;$('exchangeGo').disabled=selectedSbc.size!==R.challenges[challengeId].count;
  }
  if(d.setting){state.config[d.setting]=val;render();return;}
  if(t.id==='assist'){state.config.assist=t.checked;save();}
@@ -306,9 +345,18 @@ $('page').addEventListener('change',e=>{
 });
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)switchTab(b.dataset.tab);});
 $('home').onclick=()=>m?paused():switchTab('play');$('pause').onclick=paused;$('help').onclick=help;
-$('sound').onclick=()=>{muted=!muted;$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',tr(muted?'Включить звук':'Выключить звук'));if(!muted)beep('pass');};
+$('sound').onclick=async()=>{if(music.current().playing)music.pause();else await music.play();muted=!music.current().playing;$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',tr(muted?'Включить звук':'Выключить звук'));if(!muted)beep('pass');updateMusic();};
 $('dialog').addEventListener('cancel',e=>{if(capturing!==null||$('dialog').dataset.stop==='1'){e.preventDefault();return;}if(m)m.paused=false;});
 $('dialog').addEventListener('close',()=>{if(m?.paused)m.paused=false;});
+function setCameraInput(t){const k=t.dataset.camera,v=k==='camera'?t.value:Number(t.value);state.config[k]=v;if(m)m.cfg[k]=v;save();}
+$('page').addEventListener('input',e=>{const t=e.target;if(t.id==='musicVolume'){state.music.volume=Number(t.value);music.setVolume(state.music.volume);save();}
+ if(t.dataset.camera&&t.type==='range')setCameraInput(t);
+});
+$('dialogContent').addEventListener('input',e=>{if(e.target.dataset.camera&&e.target.type==='range')setCameraInput(e.target);});
+$('dialogContent').addEventListener('change',e=>{
+ const d=e.target.dataset;if(d.camera)setCameraInput(e.target);
+ if(d.taker&&m?.drill&&M.setDrillTaker(m,e.target.value)){state.drillTakers[d.taker]=e.target.value;save();hud();}
+});
 function applyLanguage(){L.apply(document,state.lang);updateHints();}
 function swapLine(from,to){
  selectedSub=null;const ok=M.changeLine(state,state.config.format,from,to);
@@ -327,8 +375,9 @@ $('page').addEventListener('drop',e=>{
 $('page').addEventListener('dragend',()=>{dragged=null;$('page').querySelector('.dragging')?.classList.remove('dragging');});
 $('page').addEventListener('submit',e=>{
  if(e.target.id!=='promoForm')return;e.preventDefault();
- if(R.redeem(state,$('promoInput').value)){save();$('promoInput').value='';toast('Начислено 6 500 монет');}
- else toast(state.testRedeemed?'Код уже использован':'Промокод не найден');
+ const code=$('promoInput').value.trim().toUpperCase(),before=state.coins;
+ if(R.redeem(state,code)){save();$('promoInput').value='';toast((state.lang==='en'?'Coins added: ':'Начислено монет: ')+money(state.coins-before));}
+ else toast(state.redeemedCodes.includes(code)||code===R.code&&state.testRedeemed?'Код уже использован':'Промокод не найден');
 });
 $('dialogContent').addEventListener('click',e=>{
  const b=e.target.closest('[data-profile]');if(b)profile(M.cards.find(c=>c.id===b.dataset.profile));
@@ -336,7 +385,7 @@ $('dialogContent').addEventListener('click',e=>{
 function frame(t){
  const dt=Math.min(.10,Math.max(0,(t-lastTick)/1000));lastTick=t;
  if(m&&!document.hidden){
-  if(!m.ended){const a=m.score[0]+m.score[1];const n=Math.max(1,Math.ceil(dt*120)), move=inputs();for(let i=0;i<n;i++)M.tick(m,dt/n,move);if(a!==m.score[0]+m.score[1])beep('goal');}
+  if(!m.ended){const a=m.score[0]+m.score[1],f=m.fouls[0]+m.fouls[1];const n=Math.max(1,Math.ceil(dt*120)), move=inputs();for(let i=0;i<n;i++)M.tick(m,dt/n,move);if(a!==m.score[0]+m.score[1])beep('goal');if(f!==m.fouls[0]+m.fouls[1])beep('whistle');}
   if(t-lastDraw>13){lastDraw=t;game.render(m,false,t);}
   if(t-lastHud>74){lastHud=t;hud();}
   if(m.ended)end();
