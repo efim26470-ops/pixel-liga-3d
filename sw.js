@@ -1,4 +1,4 @@
-const CACHE='pixel-liga-static-v3';const ASSETS=['./','./index.html','./style.css?v=3','./model.js?v=3','./render.js?v=3','./controls.js?v=3','./app.js?v=3','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='pixel-liga-static-v4';const ASSETS=['./','./index.html','./style.css?v=4','./model.js?v=4','./render.js?v=4','./controls.js?v=4','./roster.js?v=4','./locale.js?v=4','./arena-art.js?v=4','./app.js?v=4','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(xs=>Promise.all(xs.filter(x=>x.startsWith('pixel-liga-static-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(x=>x||(e.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));});

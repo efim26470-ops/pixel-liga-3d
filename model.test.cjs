@@ -33,3 +33,35 @@ test('a keeper parries a hard shot into play rather than absorbing it',()=>{
  Object.assign(m.ball,{owner:null,flight:'shot',x:keeper.x-1.6,z:0,y:.6,vx:37,vy:0,vz:0,lock:0});
  adv(m,3); assert.equal(m.ball.owner,null);assert.equal(m.ball.flight,'deflect');assert(m.ball.vx<0);
 });
+test('street 3x3 has different arenas, dimensions and ball returns off walls',()=>{
+ const m=L.create({mode:'street',streetArena:1},rnd);assert.equal(m.n,3);assert.equal(m.players.length,6);assert.equal(m.field.x,22);assert.equal(m.arena.style,'dockyard');
+ adv(m,80);Object.assign(m.ball,{owner:null,x:-2,z:14.05,y:.4,vx:2,vy:1,vz:18,lock:1});adv(m,2);
+ assert(m.ball.vz<0);assert.equal(m.phase,'play');
+});
+test('big format uses 14 players with exactly two keepers and tactical variety',()=>{
+ const m=L.create({format:7,sevenShape:2},rnd);assert.equal(m.players.length,14);assert.equal(m.players.filter(p=>p.gk||p.profile.role==='ВР').length,2);
+ assert.equal(m.shape.name,'3–2–1');assert(m.field.x>L.pitch.x);adv(m,900,{x:1,z:0});
+ assert(m.players.every(p=>Number.isFinite(p.x)&&Math.abs(p.x)<m.field.x));
+});
+test('drag lineup commits reserve swap per club and survives JSON reload',()=>{
+ const s=L.initial(),n=5,team=L.roster(L.teams[s.config.home]);
+ assert.equal(team.length,9);assert.equal(L.changeLine(s,n,0,6),false);
+ assert(L.changeLine(s,n,4,8));assert(L.changeLine(s,n,0,5));
+ const back=L.load(JSON.stringify(s)),order=L.line(back,n);assert.equal(order[0],5);assert.equal(order[4],8);
+ const m=L.create({...back.config,squad:order},rnd);assert.equal(m.players[4].name,team[8].name);
+});
+test('penalties aim with directional input and score an off-centre shot',()=>{
+ const m=L.create({mode:'penalty',diff:0},rnd);assert.equal(m.players.filter(p=>!p.hidden).length,2);
+ adv(m,34,{z:1});assert(m.drill.aim>.75);assert(L.action(m,'shot',0,0,.59));adv(m,48);
+ assert.equal(m.drill.attempts,1);assert.equal(m.drill.goals,1);
+});
+test('free kicks create a wall and auto-reset without changing score history',()=>{
+ const m=L.create({mode:'freekick'},rnd);assert.equal(m.players.filter(p=>!p.hidden).length,5);
+ assert(L.action(m,'shot',0,0,.42));adv(m,300);assert.equal(m.drill.attempts,1);assert.equal(m.drill.shot,0);assert.equal(m.ball.owner,m.active);
+});
+test('strong pace cards move visibly faster even against the same AI setting',()=>{
+ const lo=L.cards.filter(c=>c.role==='НП').sort((a,b)=>a.pace-b.pace)[0],hi=L.cards.find(c=>c.rate===99);
+ const a=L.create({mode:'club',slots:[null,null,null,null,lo.id]},rnd),b=L.create({mode:'club',slots:[null,null,null,null,hi.id]},rnd);
+ for(const m of [a,b]){adv(m,80);adv(m,30,{x:1,sprint:true});}
+ assert(b.players[4].x-a.players[4].x>.9);assert.equal(b.players[4].profile.weak,5);
+});

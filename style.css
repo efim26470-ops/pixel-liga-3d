@@ -94,3 +94,69 @@ dialog::backdrop{background:#0a141683;backdrop-filter:blur(4px)}
 }
 @media (max-width:350px){.fieldBar canvas{display:none}.touch-actions{grid-template-columns:repeat(2,minmax(41px,1fr))}.touch button{font-size:10px}.nav button{font-size:10px}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Street League: small launcher, focused single-purpose screens. */
+#menu{width:min(55vw,835px)}
+.hero-copy{padding:clamp(20px,5vh,58px) 0 15px}
+.hero h1{font-size:clamp(55px,7vw,114px);margin:11px 0 14px;letter-spacing:-.08em}
+.hero p{margin:8px 0 1px}
+.hero-actions{margin-top:10px}
+.shell[data-screen=play] .page{margin-top:13px}
+.tileNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:570px}
+.quickTile{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;background:#1a302be6;border:1px solid #bcdfb253;border-radius:4px;padding:8px 11px;font-size:14px;font-weight:840}
+.quickTile i{color:var(--lime);font-style:normal}.quickTile:hover,.quickTile:focus-visible{background:#324e42;border-color:#c8f480}
+.compactBack{margin:0 0 8px}.compactBack button{min-height:34px;padding:5px 12px;font-size:13px}
+.compactBack+.sectionTitle{margin-top:10px}
+.modeCard:active,.quickTile:active{transform:translateY(1px)}
+.clubDesk,.inlineSettings{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.clubDesk button{margin-left:auto}
+.chipRow{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.chipRow button{min-height:34px;padding:5px 10px}.chipRow button[aria-pressed=true]{color:#102015;background:var(--lime);border-color:var(--lime)}
+.box .chipRow:last-child{margin-bottom:0}
+.inlineField{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:14px}
+.inlineField select,.inlineField input{min-height:37px;max-width:100%;padding:5px 7px;background:#132522;border:1px solid #b5caba69;border-radius:4px;color:#eff8ed}
+.inlineField .outline{min-height:36px;padding:5px 8px}
+.inlineSettings+ .sectionTitle{margin-top:16px}
+.packGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.packBox{display:flex;flex-direction:column;align-items:start;gap:8px;padding:12px;border:1px solid #8cc4b16b;min-width:0;border-radius:5px;background:linear-gradient(135deg,#2c4645ed,#0c2123f2)}
+.packBox[data-tier=bronze]{background:linear-gradient(135deg,#694a39ed,#241f20f2)}
+.packBox[data-tier=gold]{background:linear-gradient(135deg,#595337ed,#241d16f2)}
+.packBox[data-tier=promo]{background:linear-gradient(135deg,#61398ded,#302339f2);border-color:#d3affb70}
+.packBox h3{margin:0;line-height:1.04;font-size:17px}
+.odds{display:grid;gap:3px;width:100%;font-size:12px;color:#d9e8e4;min-height:72px}
+.odds span{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.packBox button{margin-top:auto;min-height:36px}
+.cardGrid{grid-template-columns:repeat(auto-fill,minmax(111px,1fr))}
+.rosterGrid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr))}
+.rosterDrop{min-width:0;background:#142b2788;border-radius:12px;cursor:grab}
+.rosterDrop.dragging{opacity:.42}
+.futcard{margin:0;padding:0;min-height:0;overflow:hidden}
+.futcard[data-tier=bronze]{background:linear-gradient(140deg,#805a3b,#322222);border-color:#bd8a68;color:#ffe8d5}
+.futcard[data-tier=promo]{background:linear-gradient(140deg,#793eb1,#212f70);border-color:#efbbff;color:#fff4ff}
+.futcard[data-tier=team]{background:linear-gradient(140deg,#28584d,#102624);border-color:#b3d5a78f;color:#f3fce8}
+.cardBody{display:grid;min-height:114px;gap:5px;text-align:left;align-content:space-between;background:none;border:0;width:100%;padding:8px;color:inherit}
+.cardBody:hover{background:#ffffff18}
+.cardBody strong{overflow-wrap:anywhere;line-height:1.06;font-size:13px}
+.cardBody .role{font:800 10px var(--mono)}
+.cardBody small{line-height:1.12}
+.slotAction,.miniCard{width:100%;border:0;background:#162822eb;color:#dee9dc;border-radius:4px;min-height:31px;font-size:12px}
+.slotAction[aria-pressed=true]{color:#0e1c1c;background:var(--lime)}
+.miniCard{text-align:left;padding-left:4px;min-width:0;overflow-wrap:anywhere}
+.tradeCheck{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 0;background:#182e28;border-radius:4px;font-size:12px}
+.tradeCheck input{accent-color:var(--lime)}
+.profileTop{padding:4px 0 6px}.profileTop h2{margin-top:6px}
+.playerStats{display:grid;gap:6px}
+.playerStats>div{display:grid;grid-template-columns:95px minmax(0,1fr) 22px;gap:8px;align-items:center;font-size:13px}
+.playerStats meter{width:100%;accent-color:var(--lime)}
+.playerStats meter::-webkit-meter-optimum-value{background:var(--lime)}
+.profileFacts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}
+.profileFacts>div{background:#a9d89418;border:1px solid #a9d89439;padding:6px 7px;display:grid;min-width:0;gap:4px}
+.profileFacts small{font-size:11px;color:#d0dfcc}.profileFacts b{font-size:13px}.swatch{width:24px;height:12px;background:var(--b);border-radius:3px}
+.reveal .futcard{animation:pack-in .34s cubic-bezier(.16,.68,.22,1) both;transform-origin:50% 100%}
+.reveal .futcard:nth-child(2){animation-delay:.07s}.reveal .futcard:nth-child(3){animation-delay:.15s}.reveal .futcard:nth-child(4){animation-delay:.23s}
+@keyframes pack-in{from{transform:translateY(11px) rotateY(68deg);opacity:0}to{transform:none;opacity:1}}
+.drillHint{display:none;position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 6px #000;font-size:13px;pointer-events:none}
+.isDrill .drillHint{display:block}.isDrill .desktopKeys{display:none}.isDrill [data-act=pass],.isDrill [data-act=switch],.isDrill [data-held=run]{visibility:hidden}
+@media(min-width:721px){.shell[data-screen=play] .worldShade{background:linear-gradient(90deg,#0b1717f8 0%,#0b1717da 31%,#0b17174a 58%,transparent 100%),linear-gradient(0deg,#0b161aee,transparent 30%,transparent 75%,#0b161a77)}}
+@media(max-width:930px){#menu{width:min(65vw,740px)}}
+@media(max-width:720px){#menu{width:auto}.hero-copy{padding-top:20vh}.hero h1{font-size:clamp(45px,12vw,76px)}.packGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.drillHint{bottom:111px}.inlineSettings form{flex:1}.inlineSettings input{width:min(170px,43vw)}}
+@media(prefers-reduced-motion:reduce){.reveal .futcard{animation:none}}
