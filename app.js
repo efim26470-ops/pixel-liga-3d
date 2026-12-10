@@ -68,10 +68,23 @@ function detailPanel(c){
   return '<section><h3>'+esc(bilingual(label.name,label.nameEn)||group)+'</h3>'+Object.entries(values).map(([k,v])=>'<div><span>'+esc(local(label.keys?.[k])||k)+'</span><b>'+esc(v)+'</b></div>').join('')+'</section>';
  }).join('')+'</div></details>';
 }
-function profile(c){
+function biographyStats(c,primary){
+ const P=M.PlayerStats;
+ const club=state.kit.club==='Мой клуб'?bilingual('Мой клуб','My Club'):state.kit.club;
+ const scopes=[['club',club],...M.teams.map(t=>[t.id,tr(t.name)])];
+ const chosen=scopes.find(([id])=>id===primary)||scopes[0];
+ const display=[chosen,...scopes.filter(([id])=>id!==chosen[0]&&P.read(state,c,id).played>0)];
+ const lines=display.map(([id,label])=>{
+  const stats=P.read(state,c,id);
+  return '<section class="bioSeason" data-club="'+esc(id)+'"><h4>'+esc(label)+'</h4><dl>'+
+   [['played','Матчи','Matches'],['goals','Голы','Goals'],['assists','Ассисты','Assists']].map(([key,ru,en])=>'<div data-stat="'+key+'"><dt>'+bilingual(ru,en)+'</dt><dd>'+money(stats[key])+'</dd></div>').join('')+'</dl></section>';
+ }).join('');
+ return '<section class="bioRecord" aria-label="'+bilingual('Статистика за клуб','Club record')+'" data-no-translate><h3>'+bilingual('Статистика за клуб','Club record')+'</h3>'+lines+'</section>';
+}
+function profile(c,primary='club'){
  if(!c)return;
  const side=c.foot==='L'?'Левая':'Правая', body=c.build>1.085?'Мощное':c.build<.94?'Лёгкое':'Среднее';
- showDialog('<div class="profileTop"><span class="face" aria-hidden="true">'+Portrait.svg(c)+'</span><span class="kick">Профиль игрока</span><h2 data-no-translate>'+esc(nameOf(c))+'</h2><p>'+esc(c.role)+' · '+c.rate+' OVR</p>'+nationHtml(c)+(c.gem||c.hiddenGem?'<small class="gemLabel">Скрытый бриллиант</small>':'')+'</div><div class="playerStats">'+
+ showDialog('<div class="profileTop"><span class="face" aria-hidden="true">'+Portrait.svg(c)+'</span><span class="kick">Профиль игрока</span><h2 data-no-translate>'+esc(nameOf(c))+'</h2><p>'+esc(c.role)+' · '+c.rate+' OVR</p>'+nationHtml(c)+(c.gem||c.hiddenGem?'<small class="gemLabel">Скрытый бриллиант</small>':'')+'</div>'+biographyStats(c,primary)+'<div class="playerStats">'+
  factsFor(c).map(([v,a])=>'<div><span>'+a+'</span><meter min="1" max="99" value="'+v+'"></meter><b>'+v+'</b></div>').join('')+
  '</div>'+(c.role==='ВР'?'':'<div class="roleBreakdown"><small>Рейтинг на позиции</small>'+['ЗЩ','ПЗ','НП'].map(r=>fitTag(c,r)).join('')+'</div>')+
  ((state.lang==='en'?c.archetypeNameEn:c.archetypeName)?'<p class="playerArchetype" data-no-translate>'+esc(state.lang==='en'?c.archetypeNameEn:c.archetypeName)+'</p>':'')+'<div class="profileFacts"><div><small>Рост</small><b>'+c.height+' <span>см</span></b></div><div><small>Телосложение</small><b>'+body+'</b></div><div><small>Рабочая нога</small><b>'+side+'</b></div><div><small>Слабая нога</small><b>'+c.weak+' / 5</b></div><div><small>Финты</small><b>'+c.skills+' / 5</b></div><div><small>Бутсы</small><i class="swatch" style="--b:'+c.boots+'"></i></div></div>'+detailPanel(c),[['Закрыть']]);
@@ -179,7 +192,7 @@ function report(x,label,gain,note){
   return '<div class="metric"><header><span>'+g.format(a[0])+'</span><b>'+l+'</b><span>'+g.format(a[1])+'</span></header><div class="barTrack" aria-hidden="true"><i style="width:'+left+'%"></i><i style="width:'+(100-left)+'%"></i></div></div>';
  };
  return '<div class="scoreReport"><div class="reportHead"><span class="kick">'+(x.abandoned?'МАТЧ ПРЕРВАН':'МАТЧ ЗАВЕРШЁН')+'</span><h2>'+esc(label)+'</h2><div class="reportScore"><div>'+crest(teamStyle(x.home,x.cfg.kit))+'<strong data-no-translate>'+esc(x.home.name)+'</strong></div><b>'+x.score.join(' : ')+'</b><div>'+crest(x.away)+'<strong>'+esc(x.away.name)+'</strong></div></div></div>'+
-  (x.scoring.length?'<ul class="scorerList" data-no-translate>'+x.scoring.map(e=>'<li>'+e.minute+'′ <b>'+esc(scorerText(e))+'</b> · '+esc(e.side===0?x.home.abbr:x.away.abbr)+'</li>').join('')+'</ul>':'')+'<div class="reportBars">'+bar(x.xg,'Ожидаемые голы (xG)')+'<p class="reportNote">xG — оценка качества моментов, а не фактические голы.</p></div>'+
+  (x.scoring.length?'<ul class="scorerList" data-no-translate>'+x.scoring.map(e=>'<li>'+e.minute+'′ <b>'+esc(scorerText(e))+'</b> · '+esc(e.side===0?x.home.abbr:x.away.abbr)+(e.assistant?'<small> · '+bilingual('ассист: ','assist: ')+esc(nameOf(e.assistant))+'</small>':'')+'</li>').join('')+'</ul>':'')+'<div class="reportBars">'+bar(x.xg,'Ожидаемые голы (xG)')+'<p class="reportNote">xG — оценка качества моментов, а не фактические голы.</p></div>'+
   '<div class="reportGrid">'+matchStats(x)+'</div><p>◆ +'+money(gain)+' монет. '+esc(note)+'</p></div>';
 }
 function render(){
@@ -454,7 +467,7 @@ $('page').addEventListener('click',e=>{
  if(b.dataset.bind)capture(b.dataset.bind);
  if(b.dataset.cpage!==undefined){collectionPage=Number(b.dataset.cpage);render();return;}
  if(b.dataset.profile)profile(M.cards.find(c=>c.id===b.dataset.profile));
- if(b.dataset.player!==undefined)profile(M.roster(M.teams[state.config.home])[Number(b.dataset.player)]);
+ if(b.dataset.player!==undefined){const t=M.teams[state.config.home];profile(M.roster(t)[Number(b.dataset.player)],tab==='clubLine'?'club':t.id);}
  if(b.dataset.pick!==undefined){
   const k=Number(b.dataset.pick);
   if(selectedSub===null)selectedSub=k;else if(selectedSub===k)selectedSub=null;
@@ -589,4 +602,4 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 render();applyLanguage();fit();requestAnimationFrame(frame);
-if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=9').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=10').catch(()=>{}));

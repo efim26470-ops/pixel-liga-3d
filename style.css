@@ -618,3 +618,14 @@ body .shell .arenaCard p,body .shell .modeCard span:last-child{color:#c3d1c9}
  .desktopKeys{max-height:47px;overflow:auto;line-height:1.28}
  .isDrill .fieldBar{bottom:max(27px,env(safe-area-inset-bottom))}
 }
+
+/* Per-player club records belong to the profile, not to the attributes meter. */
+.bioRecord{margin:12px 0;padding:9px 0 2px;border-block-start:1px solid #6f968555}
+.bioRecord h3{margin:0 0 7px;font-size:.95rem}
+.bioSeason{margin:0 0 8px;padding:8px 10px 6px;background:#1a2934;border-radius:4px}
+.bioSeason h4{margin:0 0 5px;font-size:.78rem;color:#c7e0d4;overflow-wrap:anywhere}
+.bioSeason dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+.bioSeason dl>div{min-width:0}
+.bioSeason dt{font-size:.77rem;line-height:1.2;color:#b8d0d5}
+.bioSeason dd{margin:3px 0 0;font-weight:840;font-size:1.24rem;color:#e3ffa3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scorerList small{font-size:.81em;color:#a6c4be}

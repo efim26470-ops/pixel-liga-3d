@@ -1,6 +1,7 @@
 'use strict';
 (function(global){
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), norm=(x,z)=>{let l=Math.hypot(x,z)||1;return[x/l,z/l];};
+const PlayerStats=typeof module==='object'&&module.exports?require('./player-stats.js'):global.LigaPlayerStats;
 const Shootout=typeof module==='object'&&module.exports?require('./shootout.js'):global.LigaShootout;
 const Season=typeof module==='object'&&module.exports?require('./season.js'):global.LigaSeason;
 const Objectives=typeof module==='object'&&module.exports?require('./objectives.js'):global.LigaObjectives;
@@ -121,7 +122,7 @@ const isPractice=m=>['practice','penalty','freekick','shootout'].includes(typeof
 
 const clone=x=>JSON.parse(JSON.stringify(x));
 const KEY='pixel-liga.club.v1';
-const initial=()=>({coins:450,owned:[],slots:[null,null,null,null,null,null,null],lineups:{},lang:'ru',freePack:false,testRedeemed:false,redeemedCodes:[],drillTakers:{},music:{list:'kickoff',volume:.32},stats:{games:0,wins:0,goals:0,cups:0},objectives:Objectives.load(),summit:Season.load(),kit:{club:'Мой клуб',main:'#45dbb8',second:'#f1e7a5',pattern:'stripe',number:9,enabled:false,crest:''},squad:[0,1,2,3,4],config:{home:0,away:2,stadium:0,diff:1,diffV:2,shape:0,streetShape:0,sevenShape:0,duration:150,assist:true,format:5,streetArena:0,keeper:'rush',rival:'regular',camera:'tv',graphics:'high',cameraZoom:1,cameraPan:0}});
+const initial=()=>({coins:450,owned:[],slots:[null,null,null,null,null,null,null],lineups:{},lang:'ru',freePack:false,testRedeemed:false,redeemedCodes:[],drillTakers:{},music:{list:'kickoff',volume:.32},stats:{games:0,wins:0,goals:0,cups:0},playerStats:PlayerStats.load(null,[]),objectives:Objectives.load(),summit:Season.load(),kit:{club:'Мой клуб',main:'#45dbb8',second:'#f1e7a5',pattern:'stripe',number:9,enabled:false,crest:''},squad:[0,1,2,3,4],config:{home:0,away:2,stadium:0,diff:1,diffV:2,shape:0,streetShape:0,sevenShape:0,duration:150,assist:true,format:5,streetArena:0,keeper:'rush',rival:'regular',camera:'tv',graphics:'high',cameraZoom:1,cameraPan:0}});
 const hex=/^#[0-9a-f]{6}$/i;
 function load(raw){
  let v;try{v=JSON.parse(raw)}catch{}let s=initial();if(!v||typeof v!=='object')return s;
@@ -135,7 +136,7 @@ function load(raw){
  if(v.music){if(['kickoff','night','garage','arena','synthwave','indie'].includes(v.music.list))s.music.list=v.music.list;if(Number.isFinite(v.music.volume))s.music.volume=clamp(v.music.volume,0,1);}
  s.freePack=v.freePack===true;s.testRedeemed=v.testRedeemed===true;
  if(v.lineups&&typeof v.lineups==='object')for(const [team,bySize] of Object.entries(v.lineups)){if(!teams[team]||!bySize)continue;s.lineups[team]={};for(const n of [3,5,7])if(Array.isArray(bySize[n]))s.lineups[team][n]=bySize[n].slice(0,n).map(x=>Number.isInteger(x)&&x>=0&&x<16?x:-1);}
- s.objectives=Objectives.load(v.objectives);s.summit=Season.load(v.summit);
+ s.playerStats=PlayerStats.load(v.playerStats,['club',...teams.map(t=>t.id)]);s.objectives=Objectives.load(v.objectives);s.summit=Season.load(v.summit);
  if(v.stats)for(const k of Object.keys(s.stats))s.stats[k]=finite(v.stats[k],0,1e8);
  if(v.kit){for(const k of ['main','second'])if(hex.test(v.kit[k]))s.kit[k]=v.kit[k];if(typeof v.kit.club==='string'&&v.kit.club.trim())s.kit.club=v.kit.club.slice(0,22);if(['plain','stripe','split','hoops','chevron','pins'].includes(v.kit.pattern))s.kit.pattern=v.kit.pattern;s.kit.number=finite(v.kit.number,9,99)||9;s.kit.enabled=v.kit.enabled===true;if(teams.some(t=>t.id===v.kit.crest))s.kit.crest=v.kit.crest;}
  if(v.config){s.config.graphics=v.config.graphics==='low'?'low':'high';const limits={home:5,away:5,diff:diffs.length-1,shape:4,streetShape:1,sevenShape:2,streetArena:arenas.street.length-1,stadium:arenas.standard.length-1};for(const k of Object.keys(limits))s.config[k]=finite(v.config[k],s.config[k],limits[k]);if(v.config.diffV!==2&&Number.isInteger(v.config.diff)&&v.config.diff>=0&&v.config.diff<=2)s.config.diff=[1,3,5][v.config.diff];if([90,150,240].includes(v.config.duration))s.config.duration=v.config.duration;if(typeof v.config.assist==='boolean')s.config.assist=v.config.assist;if([3,5,7].includes(v.config.format))s.config.format=v.config.format;if(['regular','bronze','silver','elite'].includes(v.config.rival))s.config.rival=v.config.rival;if(v.config.keeper==='fixed')s.config.keeper='fixed';if(cameraIds.includes(v.config.camera))s.config.camera=v.config.camera;if(Number.isFinite(v.config.cameraZoom))s.config.cameraZoom=clamp(v.config.cameraZoom,.8,1.2);if(Number.isFinite(v.config.cameraPan))s.config.cameraPan=clamp(v.config.cameraPan,-1,1);}
@@ -151,7 +152,7 @@ function equip(s,slot,id){if(!Number.isInteger(slot)||slot<0||slot>=s.slots.leng
  const already=s.slots.indexOf(id);if(id!==null&&already>=0)s.slots[already]=null;s.slots[slot]=id;return true;
 }
 function result(s,match,extra=0){if(!match.ended||match.abandoned||match.rewarded||isPractice(match))return 0;match.rewarded=true;
- let [a,b]=match.score;const n=Math.round((a>b?155:a===b?105:75)*match.diff.prize+18*a+extra);s.coins+=n;s.stats.games++;s.stats.wins+=Number(a>b);s.stats.goals+=a;Objectives.record(s,match);return n;
+ let [a,b]=match.score;const n=Math.round((a>b?155:a===b?105:75)*match.diff.prize+18*a+extra);s.coins+=n;s.stats.games++;s.stats.wins+=Number(a>b);s.stats.goals+=a;Objectives.record(s,match);PlayerStats.record(s,match);return n;
 }
 function create(settings={},rng=Math.random){
  const cfg={...initial().config,...settings},mode=cfg.mode||'quick';
@@ -275,6 +276,7 @@ function tickDrill(m,dt,controls){
  if(d.shot>2.7||Math.abs(b.z)>field.z)drillResult(m,false,'МИМО');
 }
 function reset(m,side,where=null,message='СТАРТ',delay=1.1){
+ m.lastAssist=null;
  for(const p of m.players){p.x=p.homeX;p.z=p.homeZ;p.vx=p.vz=0;p.dir=p.side===0?0:Math.PI;}
  const preferred=m.players[side*m.n+(where?.gk?0:m.n-1)];
  const p=preferred&&!preferred.sentOff?preferred:nearest(m,side,where?.x||0,where?.z||0,true),id=p.id;
@@ -334,7 +336,7 @@ function advanceSlide(m,p,dt){
 
 function own(m,p){
  if(m.ball.passFrom!==null&&m.ball.passFrom!==undefined){
-  const from=m.players[m.ball.passFrom];if(from&&p.id!==from.id&&p.side===from.side){m.complete[p.side]++;m.lastAssist={id:p.id,at:m.t};}
+  const from=m.players[m.ball.passFrom];if(from&&p.id!==from.id&&p.side===from.side){m.complete[p.side]++;m.lastAssist={id:p.id,from:from.id,at:m.t};}
   m.ball.passFrom=null;
  }
  if(m.lastAssist&&m.lastAssist.id!==p.id)m.lastAssist=null;
@@ -343,7 +345,8 @@ function own(m,p){
 }
 function release(m,p,x,z,power,loft,target=null,kind='shot'){
  const [dx,dz]=norm(x-p.x,z-p.z);const field=m.field,dxGoal=field.x-(p.side===0?p.x:-p.x),boxDepth=field.x*.23;
- m.ball.goalShot=kind==='shot'?{id:p.id,side:p.side,long:dxGoal>boxDepth||Math.abs(p.z)>Math.min(field.z*.49,13),assisted:m.lastAssist?.id===p.id&&m.t-m.lastAssist.at<=5}:null;
+ const validAssist=m.lastAssist?.id===p.id&&m.t-m.lastAssist.at<=5;
+ m.ball.goalShot=kind==='shot'?{id:p.id,side:p.side,long:dxGoal>boxDepth||Math.abs(p.z)>Math.min(field.z*.49,13),assisted:validAssist,assistId:validAssist?m.lastAssist?.from:null}:null;
  m.lastAssist=null;m.ball.owner=null;m.ball.last=p.id;m.ball.target=target?.id??null;m.whoLast=p.side;m.ball.flight=kind;m.ball.released=m.t;m.ball.passFrom=['pass','through','cross'].includes(kind)?p.id:null;
  m.ball.x=p.x+dx*.87;m.ball.z=p.z+dz*.87;m.ball.y=.29;m.ball.vx=dx*power;m.ball.vz=dz*power;m.ball.vy=loft;
  m.ball.lock=.053;p.cool=.49;p.kick=m.t;
@@ -546,7 +549,7 @@ function tick(m,dt,controls={}){
   if(Math.abs(Math.abs(gz)-pitch.goal)<.27&&gy<pitch.bar+.22||Math.abs(gy-pitch.bar)<.24&&Math.abs(gz)<pitch.goal+.12){
    if(b.owner===null){b.x=edge*.990;b.vx*=-.67;b.vz+=Math.sign(-gz)*1.25;b.vy*=.81;b.flight='deflect';b.target=null;return;}
   }
-  if(Math.abs(gz)<pitch.goal-.21&&gy<pitch.bar-.17){m.net={at:m.t,dir:Math.sign(edge),z:gz,y:gy,power:clamp(Math.abs(b.vx),9,55)};m.goalBall={...b,y:Math.max(.23,gy),z:gz,x:edge+Math.sign(edge)*.23};m.score[side]++;const author=m.players[b.goalShot?.id??b.last];m.scoring.push({side,own:Boolean(author&&author.side!==side),player:author?.native||null,minute:Math.max(1,Math.min(90,Math.ceil(m.elapsed/m.cfg.duration*90)))});Objectives.goal(m,side,b);reset(m,1-side,null,'ГОЛ · '+(side===0?m.home.name:m.away.name).toUpperCase(),1.7);return;}
+  if(Math.abs(gz)<pitch.goal-.21&&gy<pitch.bar-.17){m.net={at:m.t,dir:Math.sign(edge),z:gz,y:gy,power:clamp(Math.abs(b.vx),9,55)};m.goalBall={...b,y:Math.max(.23,gy),z:gz,x:edge+Math.sign(edge)*.23};m.score[side]++;const author=m.players[b.goalShot?.id??b.last], helper=b.flight==='shot'&&m.players[b.goalShot?.assistId];m.scoring.push({side,own:Boolean(author&&author.side!==side),player:author?.native||null,assistant:helper&&helper.id!==author?.id&&helper.side===side&&author?.side===side?helper.native:null,minute:Math.max(1,Math.min(90,Math.ceil(m.elapsed/m.cfg.duration*90)))});Objectives.goal(m,side,b);reset(m,1-side,null,'ГОЛ · '+(side===0?m.home.name:m.away.name).toUpperCase(),1.7);return;}
   if(m.n===3&&b.owner===null){b.x=edge*.981;b.vx*=-.84;b.vz*=.95;b.vy*=.8;b.flight='deflect';b.target=null;return;}
   const corner=m.whoLast!==side,s=corner?side:1-side;if(corner)m.corners[s]++;
   reset(m,s,{x:Math.sign(edge)*(corner?pitch.x-1.3:pitch.x-5),z:corner?Math.sign(b.z||1)*(pitch.z-1.5):0,gk:!corner},corner?'УГЛОВОЙ':'УДАР ОТ ВОРОТ');return;
@@ -561,6 +564,6 @@ function tick(m,dt,controls={}){
   if(Math.hypot(cp.x-b.x,cp.z-b.z)>Math.hypot(np.x-b.x,np.z-b.z)+7)m.active=np.id;
  }
 }
-const api={Shootout,Season,Objectives,pitch,teams,stadiums,shapes,streetShapes,sevenShapes,arenas,getArena,cameraIds,diffs,cards,prices,KEY,initial,load,pack,equip,result,create,tick,action,clamp,reset,roster,line,changeLine,splitFormats,isPractice,resetDrill,drillCandidates,setDrillTaker,fieldRole,keeperTraits,keeperReach,expectedGoal};
+const api={PlayerStats,Shootout,Season,Objectives,pitch,teams,stadiums,shapes,streetShapes,sevenShapes,arenas,getArena,cameraIds,diffs,cards,prices,KEY,initial,load,pack,equip,result,create,tick,action,clamp,reset,roster,line,changeLine,splitFormats,isPractice,resetDrill,drillCandidates,setDrillTaker,fieldRole,keeperTraits,keeperReach,expectedGoal};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.LIGA=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
