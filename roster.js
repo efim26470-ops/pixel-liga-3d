@@ -12,7 +12,7 @@
  const enTier={bronze:'Bronze',silver:'Silver',gold:'Gold',elite:'Elite',promo:'Promo'};
  const tierFor={Бронза:'bronze',Серебро:'silver',Золото:'gold',Элита:'elite',Промо:'promo'};
  const roles=['ВР','ЗЩ','ПЗ','НП'];
- const roleAlt={GK:'ВР',DEF:'ЗЩ',MID:'ПЗ',ATT:'НП',FW:'НП',ST:'НП',DF:'ЗЩ',MF:'ПЗ',CB:'ЗЩ',CM:'ПЗ'};
+ const roleAlt={GK:'ВР',DEF:'ЗЩ',MID:'ПЗ',ATT:'НП',FW:'НП',ST:'НП',DF:'ЗЩ',MF:'ПЗ',CB:'ЗЩ',LB:'ЗЩ',RB:'ЗЩ',CM:'ПЗ',CDM:'ПЗ',CAM:'ПЗ',CF:'НП',LW:'НП',RW:'НП'};
  const letters={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
  const translit=name=>String(name||'').replace(/[а-яё]/gi,c=>{const s=letters[c.toLowerCase()];return s&&c===c.toUpperCase()?s[0].toUpperCase()+s.slice(1):s;});
  const bootsPalette=['#f5f3e8','#28262a','#f7a868','#dd3f64','#98dec7','#a4aaff','#ffce46','#62a5f8','#cf70e0','#c8eb5c'];
@@ -22,24 +22,77 @@
   'ПЗ':{height:172,build:.94,pace:1,dribble:7,shot:0,defense:-4,pass:8,physical:-4},
   'НП':{height:173,build:.97,pace:6,dribble:5,shot:8,defense:-10,pass:-2,physical:1}
  };
- function profile(card={}){
-  const key=String(card.baseId||card.id||card.name||'liga'),role=roleAlt[card.role]||card.role||'ПЗ',t=traits[role]||traits['ПЗ'];
+ const statKeys=Object.freeze(['pace','dribble','shot','defense','pass','physical']);
+ const keeperKeys=Object.freeze(['diving','handling','kicking','reflexes','speed','positioning']);
+ const roleName=v=>roleAlt[v]||(roles.includes(v)?v:'ПЗ');
+ const avg=(stats,keys)=>Math.round(keys.reduce((n,k)=>n+stats[k],0)/keys.length);
+ const rating=card=>{const keyList=roleName(card?.role)==='ВР'?keeperKeys:statKeys;const group=keyList===keeperKeys?card?.gk:card;return keyList.every(k=>Number.isFinite(group?.[k]))?avg(group,keyList):profile(card||{}).rate;};
+ // Calibrate generated profiles without reducing a specialist to six similar
+ // numbers. Higher/lower stats keep their relative advantage when possible.
+ function center(stats,keys,target){
+  const copy={...stats};
+  if(!Number.isFinite(target))return copy;
+  const goal=bounded(target,1,99)*keys.length;
+  let delta=goal-keys.reduce((n,k)=>n+copy[k],0);
+  while(delta){
+   const sign=Math.sign(delta);
+   const options=keys.filter(k=>sign>0?copy[k]<99:copy[k]>1);
+   if(!options.length)break;
+   const move=Math.max(1,Math.floor(Math.abs(delta)/options.length))*sign;
+   for(const k of options){
+    const shift=sign*Math.min(Math.abs(move),Math.abs(delta),sign>0?99-copy[k]:copy[k]-1);
+    copy[k]+=shift;delta-=shift;
+    if(!delta)break;
+   }
+  }
+  return copy;
+ }
+ function profile(card={},targetRate){
+  const key=String(card.baseId||card.id||card.name||'liga'),role=roleName(card.role),t=traits[role];
   const rate=bounded(Number.isFinite(card.rate)?card.rate:75,1,99);
   const height=bounded(Number.isFinite(card.height)?card.height:t.height+pick(key,'height',19),158,207);
   const buildRaw=t.build+(pick(key,'mass',29)-14)/100+(height-180)*.0015;
   const build=Number(clamp(Number.isFinite(card.build)?card.build:buildRaw,.83,1.22).toFixed(2));
   const get=(k,mod=0)=>bounded(Number.isFinite(card[k])?card[k]:rate+t[k]+pick(key,k,17)-8+mod,1,99);
   const stars=(k,d)=>bounded(Number.isFinite(card[k])?card[k]:d,1,5);
-  return {...card,role,rate,height,build,nameEn:card.nameEn||translit(card.name),
+  const stats={pace:get('pace',(1.02-build)*17),dribble:get('dribble',(1.02-build)*16),shot:get('shot'),
+   defense:get('defense'),pass:get('pass'),physical:get('physical',(build-.95)*24+(height-179)*.13)};
+  const keeperMod={diving:4+(height-184)*.17,handling:4+(build-.98)*9,kicking:2,reflexes:8-(build-1)*13,speed:-13-(height-180)*.45,positioning:6};
+  const keep=Object.fromEntries(keeperKeys.map(k=>[k,bounded(Number.isFinite(card.gk?.[k])?card.gk[k]:rate+keeperMod[k]+pick(key,'keeper-'+k,15)-7,1,99)]));
+  const fieldValues=role==='ВР'?stats:center(stats,statKeys,Number.isFinite(targetRate)?targetRate:statKeys.every(k=>Number.isFinite(card[k]))?null:rate);
+  const gk=role==='ВР'?center(keep,keeperKeys,Number.isFinite(targetRate)?targetRate:keeperKeys.every(k=>Number.isFinite(card.gk?.[k]))?null:rate):undefined;
+  const out={...card,...fieldValues,role,height,build,nameEn:card.nameEn||translit(card.name),
    foot:card.foot==='L'||card.foot==='R'?card.foot:pick(key,'foot',10)<3?'L':'R',
    skills:stars('skills',2+pick(key,'skills',3)+(rate>85?1:0)-(role==='ВР'?1:0)),
    weak:stars('weak',2+pick(key,'weak',3)+(rate>86?1:0)),
-   pace:get('pace',(1.02-build)*17),dribble:get('dribble',(1.02-build)*16),shot:get('shot'),
-   defense:get('defense'),pass:get('pass'),physical:get('physical',(build-.95)*24+(height-179)*.13),
    boots:/^#[0-9a-f]{6}$/i.test(card.boots||'')?card.boots:bootsPalette[pick(key,'boots',bootsPalette.length)],
    hair:Number.isFinite(card.hair)?bounded(card.hair,0,5):pick(key,'hair',6)
   };
+  if(gk)out.gk=gk;else delete out.gk;
+  out.rate=rating(out);
+  return out;
  }
+ const requirements={
+  'ЗЩ':['defense','physical','pace'], 'ПЗ':['pass','dribble','physical'], 'НП':['shot','pace','dribble']
+ };
+ function onRole(card,requested){
+  const p=profile(card), to=roleName(requested||p.role), from=p.role;
+  if(to===from)return {...p,nativeRole:from,baseRate:p.rate,rolePenalty:0};
+  let result;
+  if(to==='ВР'){
+   const raw={diving:p.defense-31,handling:p.dribble-28,kicking:p.pass-19,reflexes:p.pace-24,
+    speed:p.pace-11,positioning:p.defense-25};
+   result=profile({...p,role:to,gk:Object.fromEntries(keeperKeys.map(k=>[k,bounded(raw[k],1,99)]))});
+  }else{
+   const needs=requirements[to], expected=p.rate,core=needs.reduce((n,k)=>n+p[k],0)/needs.length;
+   const distance=Math.abs(roles.indexOf(from)-roles.indexOf(to));
+   const penalty=from==='ВР'?9:bounded((distance===1?4:7)+(expected-core)*.23,1,13);
+   const tuned=Object.fromEntries(statKeys.map(k=>[k,bounded(p[k]-penalty+(needs.includes(k)?-1:1),1,99)]));
+   result=profile({...p,...tuned,role:to});
+  }
+  return {...result,nativeRole:from,baseRate:p.rate,rolePenalty:Math.max(0,p.rate-result.rate)};
+ }
+ function roleFit(card,requested){return onRole(card,requested).rate;}
  const reserves={
   aurora:['Глеб Мамонов','Демьян Светлов','Энрике Нуньес','Никита Чернов'],
   volna:['Антон Ольхов','Давид Ортега','Арман Ким','Рико Фонт'],
@@ -56,17 +109,92 @@
   });
  }
  // A separate roll for the 99 pool keeps the chase card as rare as advertised even when adding promos.
- const packs=Object.freeze({
-  starter:Object.freeze({id:'starter',name:'Стартовый',nameEn:'Starter',price:0,count:4,once:true,odds:Object.freeze({bronze:.7,silver:.3})}),
-  bronze:Object.freeze({id:'bronze',name:'Бронзовый',nameEn:'Bronze',price:90,count:3,once:false,odds:Object.freeze({bronze:.72,silver:.28})}),
-  silver:Object.freeze({id:'silver',name:'Серебряный',nameEn:'Silver',price:180,count:3,once:false,odds:Object.freeze({bronze:.10,silver:.72,gold:.18})}),
-  gold:Object.freeze({id:'gold',name:'Золотой',nameEn:'Gold',price:380,count:3,once:false,odds:Object.freeze({silver:.23,gold:.62,elite:.15})}),
-  promo:Object.freeze({id:'promo',name:'Ночной промо-набор',nameEn:'Night Series',price:720,count:3,once:false,odds:Object.freeze({gold:.624,elite:.27,promo:.105,icon:.001})})
+ const series=Object.freeze({
+  night:Object.freeze({id:'night',name:'Ночная лига',nameEn:'Night Series',color:'#a284ff',tone:'violet'}),
+  ember:Object.freeze({id:'ember',name:'Пламенный кубок',nameEn:'Ember Cup',color:'#ff6d55',tone:'ember'}),
+  aurora:Object.freeze({id:'aurora',name:'Северное сияние',nameEn:'Northern Lights',color:'#4ee6d0',tone:'aurora'}),
+  street:Object.freeze({id:'street',name:'Уличные звёзды',nameEn:'Street Stars',color:'#ebbc65',tone:'amber'}),
+  captain:Object.freeze({id:'captain',name:'Капитанская серия',nameEn:'Captain Series',color:'#8ac5ff',tone:'blue'}),
+  icon:Object.freeze({id:'icon',name:'Икона лиги',nameEn:'League Icon',color:'#ffe5a0',tone:'icon'})
  });
+ function edition(name){
+  return Object.values(series).find(x=>x.name===name);
+ }
+ function definition(id,name,nameEn,price,count,odds,extras={}){
+  return Object.freeze({id,name,nameEn,price,count,once:false,odds:Object.freeze(odds),...extras});
+ }
+ const seriesPack=(id,price,odds)=>definition(id,series[id].name,series[id].nameEn,price,4,odds,{
+  series:id,seriesId:id,color:series[id].color,tone:series[id].tone
+ });
+ const staticPacks=Object.freeze({
+  starter:definition('starter','Стартовый','Starter',0,4,{bronze:.7,silver:.3},{once:true}),
+  bronze:definition('bronze','Бронзовый','Bronze',90,3,{bronze:.72,silver:.28}),
+  silver:definition('silver','Серебряный','Silver',180,3,{bronze:.10,silver:.72,gold:.18}),
+  gold:definition('gold','Золотой','Gold',380,3,{silver:.23,gold:.62,elite:.15}),
+  promo:definition('promo','Охота за иконой','Chase the Icon',720,3,{gold:.624,elite:.27,promo:.105,icon:.001}),
+  night:seriesPack('night',580,{silver:.10,gold:.59,elite:.19,promo:.12}),
+  ember:seriesPack('ember',680,{gold:.58,elite:.25,promo:.17}),
+  aurora:seriesPack('aurora',780,{gold:.52,elite:.26,promo:.22}),
+  scouting:definition('scouting','Пак скаута','Scouting Pack',260,6,{bronze:.42,silver:.48,gold:.10}),
+  elite:definition('elite','Элитный','Elite Pack',940,4,{gold:.53,elite:.42,promo:.05})
+ });
+ function dailyPack(date=new Date()){
+  const timestamp=+new Date(date), day=Math.floor((Number.isFinite(timestamp)?timestamp:Date.now())/86400000);
+  const rotation=['night','ember','aurora'];
+  const choice=staticPacks[rotation[(day%rotation.length+rotation.length)%rotation.length]];
+  return Object.freeze({...choice,id:'daily',name:'Пак дня · '+choice.name,nameEn:'Daily Pack · '+choice.nameEn,
+   price:Math.round(choice.price*.76/5)*5, sourceId:choice.id,utcKey:new Date(day*86400000).toISOString().slice(0,10),
+   endsAt:new Date((day+1)*86400000).toISOString()});
+ }
+ const packs=Object.freeze({...staticPacks,get daily(){return dailyPack();}});
+ function getPack(id,date){return id==='daily'?dailyPack(date):Object.hasOwn(staticPacks,id)?staticPacks[id]:null;}
  const given=['Артём','Карл','Жоау','Лео','Идрис','Арно','Айден','Робин','Саша','Крис','Максим','Омар','Юсуф','Егор','Чхве','Фабиан','Гриша','Мэйсон','Ману','Аарон','Артус','Пепе','Ноэль','Саид','Томас','Тимур','Вилли','Марк','Франсис','Хуго','Семён','Денис','Анри'];
  const surnames=['Ким','Санти','Рей','Уинтер','Андерс','Бенуа','Навас','Стейн','Харт','Роса','Марич','Вега','Воронов','Вейл','Дорн','Сильва','Чжан','Край','Хаддад','Карим','Карлсен','Леруа','Фонт','Ромеро','Чен','Ортега','Норин','Бланко','Круз','Роллан','Марин'];
+ const extraGiven=given.concat(['Мирон','Теодор','Артур','Борис','Адам','Филип','Ленни','Эмиль','Хотаро','Джулиан','Данте','Рашид','Амир','Венсан','Марсель','Нико','Лукас','Рами','Пабло','Серхио','Диего','Лука','Маркос','Иван','Пьер','Мика','Рауль','Юрий','Ринат','Феликс','Леннарт','Патрик','Дамир','Акира','Том','Такуми','Густав','Лоран','Нилан','Али']);
+ const extraSurnames=surnames.concat(['Аш','Бруно','Келлер','Грей','Винчи','Бриан','Мацуда','Даль','Сото','Дуарте','Солер','Грант','Рейд','Тан','Брук','Бек','Рот','Ларссон','Штайнер','Деккер','Моретти','Таварес','Тернер','Норден','Фрост','Лауд','Фигероа','Вук','Осава','Нэш','Дельгадо','Баррос','Нова','Мостовой','Куросава','Белов','Саари','Коста','Раск','Волдан']);
+ const archetypes=Object.freeze({
+  'ВР':[
+   {id:'shotstopper',name:'Реакция на линии',nameEn:'Shot stopper',bias:[10,5,-11,13,-13,-4],height:4},
+   {id:'sweeper',name:'Вратарь-либеро',nameEn:'Sweeper keeper',bias:[-3,-8,6,3,14,-4],height:-5},
+   {id:'safepair',name:'Надёжные руки',nameEn:'Safe hands',bias:[1,15,-9,2,-14,5],height:3},
+   {id:'distributor',name:'Розыгрыш от ворот',nameEn:'Distributor',bias:[-6,1,16,-7,7,-11],height:-3}
+  ],
+  'ЗЩ':[
+   {id:'enforcer',name:'Стоппер',nameEn:'Stopper',bias:[-9,-6,-12,16,-5,16],height:6,build:.08},
+   {id:'ballplayer',name:'Начинает атаки',nameEn:'Ball-playing defender',bias:[-6,1,-7,9,13,-10],height:0},
+   {id:'fullback',name:'Латераль',nameEn:'Wing-back',bias:[14,8,-12,7,3,-20],height:-5,build:-.06},
+   {id:'reader',name:'Читает игру',nameEn:'Interceptor',bias:[3,-7,-15,19,3,-3],height:-1}
+  ],
+  'ПЗ':[
+   {id:'orchestrator',name:'Диспетчер',nameEn:'Playmaker',bias:[-7,7,-1,-8,19,-10],height:-3},
+   {id:'engine',name:'Мотор',nameEn:'Box-to-box',bias:[6,-3,-5,2,-2,2],height:2,build:.05},
+   {id:'artist',name:'Мастер дриблинга',nameEn:'Dribble artist',bias:[9,17,5,-16,3,-18],height:-5,build:-.08},
+   {id:'anchor',name:'Опорник',nameEn:'Holding midfielder',bias:[-5,-4,-12,12,4,5],height:5}
+  ],
+  'НП':[
+   {id:'poacher',name:'Завершитель',nameEn:'Poacher',bias:[7,4,17,-20,-7,-1],height:0},
+   {id:'speedster',name:'Рывок за спину',nameEn:'Speedster',bias:[20,10,3,-18,-9,-6],height:-6,build:-.08},
+   {id:'target',name:'Столб',nameEn:'Target forward',bias:[-11,-9,13,-7,-2,16],height:7,build:.09},
+   {id:'secondstriker',name:'Второй форвард',nameEn:'Second striker',bias:[3,9,5,-16,10,-11],height:-1}
+  ]
+ });
+ function academyProfile(id,name,role,rate,index){
+  const special=archetypes[role][pick(id,'archetype',archetypes[role].length)];
+  const gem=rate<=76&&pick(id,'gem',7)===0&&['speedster','fullback','artist','shotstopper','orchestrator'].includes(special.id);
+  const kp=role==='ВР', keys=kp?keeperKeys:statKeys;
+  const biases=special.bias.map((d,i)=>d+(gem&&(d===Math.max(...special.bias)||i===0&&!kp)?13:0));
+  const stats=Object.fromEntries(keys.map((k,i)=>[k,bounded(rate+biases[i]+pick(id,'flair-'+k,13)-6,1,99)]));
+  const t=traits[role],height=t.height+pick(id,'registry-height',18)+special.height;
+  return {id,name,role,rate,height,build:t.build+(pick(id,'registry-build',23)-11)/100+(special.build||0),archetype:special.id,
+   archetypeName:special.name,archetypeNameEn:special.nameEn,
+   ...(gem?{gem:true}:{}),
+   ...(index%13===0&&special.id!=='target'?{weak:3+pick(id,'gemweak',3)}:{}),
+   ...(kp?{gk:stats}:stats)};
+ }
  function make(card,tier){
-  return profile({...card,tier,rarity:ruTier[tier],rarityEn:enTier[tier]});
+  const theme=tier==='promo'&&(series[card.seriesId]||edition(card.series));
+  return profile({...card,tier,rarity:ruTier[tier],rarityEn:enTier[tier],
+   ...(theme?{seriesId:theme.id,seriesColor:theme.color,seriesTone:theme.tone}:{})},card.rate);
  }
  function extend(original=[]){
   const base=original.map(c=>make(c,tierFor[c.rarity]||c.tier||'gold')),used=new Set(base.map(c=>c.name));
@@ -84,14 +212,14 @@
   const eligible=base.filter(c=>c.tier==='gold'||c.tier==='elite'),selected=eligible.filter((_,i)=>i%4===0).slice(0,12);
   for(const baseCard of selected){
    const boost=baseCard.tier==='elite'?3:7;
-   const boosted=Object.fromEntries(['pace','dribble','shot','defense','pass','physical'].map(s=>[s,Math.min(99,baseCard[s]+boost)]));
+   const boosted=Object.fromEntries(statKeys.map(s=>[s,Math.min(99,baseCard[s]+boost)]));
    const boostedStars=['skills','weak'].map(s=>Math.min(5,baseCard[s]+1));
    base.push(make({...baseCard,...boosted,id:'night-'+baseCard.id,baseId:baseCard.id,
     rate:Math.min(97,baseCard.rate+boost),skills:boostedStars[0],weak:boostedStars[1],
     series:'Ночная лига',seriesEn:'Night Series'},'promo'));
   }
   const legend=base.find(c=>c.id==='e1')||eligible.find(c=>c.role==='НП')||eligible[0];
-  const legendBoost=Object.fromEntries(['pace','dribble','shot','defense','pass','physical'].map(s=>[s,Math.min(99,legend[s]+12)]));
+  const legendBoost=Object.fromEntries(statKeys.map(s=>[s,Math.min(99,legend[s]+12)]));
   base.push(make({...legend,...legendBoost,id:'icon-'+legend.id,baseId:legend.id,rate:99,skills:5,weak:5,
    series:'Икона лиги',seriesEn:'League Icon',chase:true},'promo'));
   // Keep the entire earlier generation above untouched, including its order
@@ -114,16 +242,48 @@
    const specialty=person.role==='ВР'?['defense','pass']:person.role==='ЗЩ'?['physical','defense']:person.role==='ПЗ'?['pass','dribble']:['shot','pace'];
    const k=specialty[pick(id,'specialist',specialty.length)], adjustment=3+pick(id,'boost',5);
    person[k]=Math.min(99,person[k]+adjustment);
-   base.push(person);if(tier==='gold'||tier==='elite')academy.push(person);
+   const tuned=make(person,tier);base.push(tuned);if(tier==='gold'||tier==='elite')academy.push(tuned);
   }
   for(const [i,c] of academy.filter((_,i)=>i%4===0).entries()){
    const defenseTheme=c.role==='ВР'||c.role==='ЗЩ',style=i%2===0?'street':'captain';
    const peaks=defenseTheme?['defense','physical']:style==='street'?['dribble','pace']:['pass','shot'];
-   const boosted=Object.fromEntries(['pace','dribble','shot','defense','pass','physical'].map(s=>[s,Math.min(99,c[s]+(peaks.includes(s)?9:4))]));
+   const boosted=Object.fromEntries(statKeys.map(s=>[s,Math.min(99,c[s]+(peaks.includes(s)?9:4))]));
    base.push(make({...c,...boosted,id:style+'-'+c.id,baseId:c.id,rate:Math.min(98,c.rate+(c.tier==='gold'?8:4)),
     skills:Math.min(5,c.skills+(defenseTheme?0:1)),weak:Math.min(5,c.weak+1),
     series:style==='street'?'Уличные звёзды':'Капитанская серия',
     seriesEn:style==='street'?'Street Stars':'Captain Series'},'promo'));
+  }
+  // Append generation three after legacy cards; do not resize the arrays or
+  // change generation order used to assign their saved names.
+  const pyramid={
+   bronze:{count:427,first:62,min:49,span:19},
+   silver:{count:475,first:60,min:67,span:13},
+   gold:{count:514,first:54,min:79,span:10},
+   elite:{count:346,first:39,min:88,span:9}
+  };
+  const promoCandidates=[];
+  for(const [tier,{count,first,min,span}] of Object.entries(pyramid))for(let i=0;i<count;i++){
+   const id=tier+'-'+String(first+i).padStart(3,'0'),role=roles[(i+(tier==='bronze'?1:0))%4];
+   let attempt=0,name='';
+   do {name=extraGiven[pick(id,'future-first'+attempt,extraGiven.length)]+' '+extraSurnames[pick(id,'future-last'+attempt,extraSurnames.length)];attempt++;}
+   while(used.has(name)&&attempt<=256);
+   if(used.has(name))name+=' '+(first+i);
+   used.add(name);
+   const person=make(academyProfile(id,name,role,min+pick(id,'registry-rate',span),i),tier);
+   base.push(person);if(person.tier==='gold'||person.tier==='elite')promoCandidates.push(person);
+  }
+  for(const [theme,slot] of [['night',0],['ember',1],['aurora',2]])for(const role of roles){
+   const bunch=promoCandidates.filter(c=>c.role===role&&c.rate>=81&&pick(c.id,'special-event',3)===slot)
+    .sort((a,b)=>pick(a.id,theme+'-appearance',2147483647)-pick(b.id,theme+'-appearance',2147483647)).slice(0,14);
+   for(const c of bunch){
+    const focus={night:['defense','pass','physical'],ember:['pace','shot','physical'],aurora:['dribble','pace','pass']}[theme];
+    const gkFocus={night:['handling','positioning'],ember:['diving','reflexes'],aurora:['kicking','speed']}[theme];
+    const target=Math.min(98,c.rate+(c.tier==='gold'?7:4));
+    const boosts=Object.fromEntries(statKeys.map(k=>[k,Math.min(99,c[k]+(focus.includes(k)?10:3))]));
+    const mag=c.gk?{gk:Object.fromEntries(keeperKeys.map(k=>[k,Math.min(99,c.gk[k]+(gkFocus.includes(k)?11:3))]))}:{};
+    base.push(make({...c,...boosts,...mag,id:theme+'-'+c.id,baseId:c.id,rate:target,seriesId:theme,
+     series:series[theme].name,seriesEn:series[theme].nameEn,skills:Math.min(5,c.skills+(theme==='aurora'?1:0)),weak:Math.min(5,c.weak+1)},'promo'));
+   }
   }
   return base;
  }
@@ -136,10 +296,10 @@
   for(const [tier,n] of Object.entries(odds)){sum+=n;if(value<sum)return tier;}
   return Object.keys(odds).at(-1);
  }
- function openPack(state,kind,cards,rng=Math.random){
-  const p=Object.hasOwn(packs,kind)?packs[kind]:null;
+ function openPack(state,kind,cards,rng=Math.random,date){
+  const p=getPack(kind,date);
   if(!p||!Array.isArray(state?.owned)||!Number.isFinite(state.coins)||state.coins<p.price||p.once&&state.freePack)return null;
-  const pools=Object.fromEntries(['bronze','silver','gold','elite','promo','icon'].map(t=>[t,cards.filter(c=>t==='icon'?c.chase===true:c.tier===t&&!c.chase)]));
+  const pools=Object.fromEntries(['bronze','silver','gold','elite','promo','icon'].map(t=>[t,cards.filter(c=>t==='icon'?c.chase===true:c.tier===t&&!c.chase&&(t!=='promo'||!p.series||c.seriesId===p.series))]));
   if(Object.keys(p.odds).some(t=>pools[t].length===0))return null;
   const got=[];
   for(let i=0;i<p.count;i++){
@@ -184,7 +344,8 @@
  }
  function exchange(state,ids,cards,rng=Math.random){return exchangeChallenge(state,'classic',ids,cards,rng);}
  const code='LIGA-TEST',testCoins=6500,promoCodes=Object.freeze({
-  [code]:testCoins,'LIGA-KICKOFF':2500,'LIGA-STREET':5000,'LIGA-NIGHT':10000
+  [code]:testCoins,'LIGA-KICKOFF':2500,'LIGA-STREET':5000,'LIGA-NIGHT':10000,
+  'LIGA-SCOUT':12000,'LIGA-EMBER':18000,'LIGA-AURORA':24000
  });
  function redeem(state,value){
   const cleaned=String(value||'').trim().toUpperCase();
@@ -194,5 +355,5 @@
   state.redeemedCodes=[...new Set(already),cleaned];if(cleaned===code)state.testRedeemed=true;
   state.coins+=promoCodes[cleaned];return true;
  }
- return Object.freeze({profile,bench,extend,packs,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
+ return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,bench,extend,series,packs,getPack,dailyPack,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
 });

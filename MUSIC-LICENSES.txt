@@ -1,0 +1,42 @@
+ПИКСЕЛЬНАЯ ЛИГА 3D / Pixel Liga 3D
+Музыка / Music credits
+
+Все перечисленные оригинальные записи используются по лицензии Creative Commons
+Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Музыка не принадлежит проекту. Авторы не аффилированы с игрой.
+Изменения: музыка целиком перекодирована в MP3 с меньшим битрейтом, с нормализацией
+громкости для фонового воспроизведения. Композиции не обрезались и не ремикшировались.
+
+The original recordings below are used under Creative Commons Attribution 4.0
+International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+The composers retain their rights and do not endorse Pixel Liga 3D.
+Changes: the full tracks were re-encoded as lower-bitrate MP3 files and their
+volume normalized for background playback. None of the tracks were cut or remixed.
+
+"Elementary" by Scott Buckley — released under CC BY 4.0 — www.scottbuckley.com.au
+Source: https://www.scottbuckley.com.au/library/elementary/
+Local asset: music-elementary.mp3
+
+"Dream Culture" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300046
+Local asset: music-dream-culture.mp3
+
+"Life Is" by Scott Buckley — released under CC BY 4.0 — www.scottbuckley.com.au
+Source: https://www.scottbuckley.com.au/library/life-is/
+Local asset: music-life-is.mp3
+
+"Floating Cities" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600018
+Local asset: music-floating-cities.mp3
+
+"Lobby Time" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054
+Local asset: music-lobby.mp3
+
+"Airport Lounge" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806
+Local asset: music-airport-lounge.mp3
+
+"Local Forecast - Slower" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300011
+Local asset: music-local-forecast.mp3

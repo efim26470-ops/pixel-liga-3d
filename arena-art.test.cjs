@@ -67,3 +67,18 @@ test('full renderer produces finite geometry while switching angles, animating t
  }
  assert(count>1000);
 });
+test('keeper loads before launch, reaches without a spine fold, lands, then recovers',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const sandbox={LigaArenaArt:A};sandbox.window=sandbox;
+ vm.runInNewContext(fs.readFileSync(require.resolve('./render.js'),'utf8'),sandbox);
+ const pose=sandbox.Liga3D.keeperPose,z=pose(-.01),load=pose(.12),push=pose(.27),land=pose(.51),recover=pose(.76),idle=pose(.97);
+ assert.equal(z.turn,0);assert(load.push>.85);assert(push.reach>.9);assert(push.pivot>.16);
+ assert(land.drop>.56);assert(land.pivot<.04);assert(recover.turn<land.turn&&recover.drop<land.drop);
+ assert.equal(idle.turn,0);assert.equal(idle.drop,0);
+ let prev=pose(0);
+ for(let i=1;i<=200;i++){
+  const p=pose(i*.005);finite(p);assert(p.turn<Math.PI*.35);
+  for(const k of Object.keys(p))assert(Math.abs(p[k]-prev[k])<.10,k);
+  prev=p;
+ }
+});

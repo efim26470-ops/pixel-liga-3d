@@ -61,3 +61,24 @@ test('translates broadcast, discipline, music and advanced controls labels',()=>
   ['Удаление · Орлов','Sent Off · Орлов'],['ШТРАФНОЙ УДАР','FREE KICK'],
  ]) assert.equal(L.text(ru,'en'),en);
 });
+test('translates position ratings, goalkeeper attributes and limited offers',()=>{
+ for(const [ru,en] of [
+  ['Ожидаемые голы (xG)','Expected Goals (xG)'],['В створ, %','On Target, %'],['За матч','Per Match'],
+  ['Рейтинг на позиции','Position Rating'],['Скрытый бриллиант','Hidden Gem'],
+  ['Нырки','Diving'],['Игра руками','Handling'],['Удары от ворот','Kicking'],
+  ['Рефлексы','Reflexes'],['Выбор позиции','Positioning'],['Новичок','Beginner'],
+  ['Любитель','Amateur'],['Полупрофи','Semi-Pro'],['Мастер','Master'],
+  ['В продаже до: 09:00','Available Until: 09:00'],['Решающий момент','Decisive Moment']
+ ]) assert.equal(L.text(ru,'en'),en);
+});
+test('release helper offers distinct crests, accurate keeper pills and escaped copy',()=>{
+ const ui=require('./release-ui.js');
+ assert.equal(new Set(['aurora','volna','zarya','polus','iskra','orbit'].map(ui.crest)).size,6);
+ assert(!ui.crest({id:'<img onload=x>',home:'red;display:none',alt:'invalid'}).includes('onload'));
+ const output=ui.walkout({name:'<img src=x>',tier:'promo',role:'ВР',rate:900,gk:{diving:95,speed:82}},{lang:'en',duplicate:true});
+ assert(output.includes('&lt;img src=x&gt;'));
+ assert(output.includes('>99 <small>GK'));
+ assert(output.includes('<dt>DIV</dt><dd>95'));
+ assert(output.includes('<dt>SPD</dt><dd>82'));
+ assert.equal((output.match(/<dt>/g)||[]).length,6);
+});

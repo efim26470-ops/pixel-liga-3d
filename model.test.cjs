@@ -113,3 +113,23 @@ test('normal goal stores net impact coordinates and referee moves during play',(
  assert.equal(m.net.dir,1);assert(m.net.power>.5);assert(m.net.z>1);
  assert.notDeepEqual([m.ref.x,m.ref.z],pos);
 });
+test('difficulty progression uses six closer levels and migrates an older saved level',()=>{
+ assert.equal(L.diffs.length,6);for(let i=1;i<6;i++)assert(L.diffs[i].press-L.diffs[i-1].press<.85);
+ assert.equal(L.load(JSON.stringify({config:{diff:1}})).config.diff,3);
+ assert.equal(L.load(JSON.stringify({config:{diff:2,diffV:2}})).config.diff,2);
+});
+test('xG per chance rewards central close shots over wide longer attempts',()=>{
+ const m=L.create({},rnd);adv(m,80);const p=m.players[m.active];p.x=30;p.z=0;
+ const chance=L.expectedGoal(m,p);p.x=7;p.z=15;const distant=L.expectedGoal(m,p);
+ assert(chance>distant+.32);assert(L.action(m,'shot',0,0,.4));assert.equal(m.xg[0],distant);
+});
+test('keeper height, reflexes and handling change reach, reaction and catch limits',()=>{
+ const weak=L.keeperReach({height:168,gk:{diving:66,handling:60,kicking:60,reflexes:58,speed:57,positioning:60}});
+ const tall=L.keeperReach({height:203,gk:{diving:91,handling:91,kicking:79,reflexes:91,speed:73,positioning:89}});
+ assert(tall.high>weak.high+.8);assert(tall.reaction<weak.reaction-.07);assert(tall.catchSpeed>weak.catchSpeed+9);
+});
+test('putting an out-of-position player on the pitch applies the displayed effective rating',()=>{
+ const m=L.create({squad:[0,4,2,3,1]},rnd),p=m.players[1],q=m.players[4];
+ assert.equal(p.role,'ЗЩ');assert.equal(p.native.role,'НП');assert(p.rate<p.native.rate);
+ assert.equal(q.role,'НП');assert(q.rate<q.native.rate);
+});

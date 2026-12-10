@@ -114,5 +114,51 @@ test('new promo codes are independent of one another and of legacy saves',()=>{
   const coins=s.coins;assert(roster.redeem(s,code));assert.equal(s.coins,coins+roster.promoCodes[code]);
   assert.equal(roster.redeem(s,code),false);
  }
- assert.equal(s.redeemedCodes.length,3);
+ assert.equal(s.redeemedCodes.length,Object.keys(roster.promoCodes).length-1);
+});
+
+
+test('every one of 2,000–2,500 cards uses the exact arithmetic mean of its six displayed stats',()=>{
+ assert(catalog.length>=2000&&catalog.length<=2500);
+ for(const c of catalog){
+  const found=c.role==='ВР'?c.gk:c;
+  const keys=c.role==='ВР'?roster.keeperKeys:roster.statKeys;
+  assert.equal(keys.length,6);
+  assert(keys.every(k=>Number.isInteger(found[k])&&found[k]>=1&&found[k]<=99),c.id);
+  assert.equal(c.rate,Math.round(keys.map(k=>found[k]).reduce((a,b)=>a+b,0)/6),c.id);
+ }
+ assert(catalog.some(c=>c.role==='НП'&&c.rate<74&&c.pace>=90));
+ assert(catalog.some(c=>c.role==='ЗЩ'&&c.rate<74&&c.defense>=85));
+ assert(catalog.some(c=>c.role==='ВР'&&c.rate<74&&c.gk.reflexes>=85));
+ assert.equal(catalog.filter(c=>c.rate===99).length,1);
+});
+test('profiles honor explicitly provided attributes, and role fit uses the effective six-stat average',()=>{
+ const field=roster.profile({id:'explicit',role:'ЗЩ',rate:98,pace:74,dribble:63,shot:45,defense:93,pass:70,physical:91});
+ assert.equal(field.rate,Math.round((74+63+45+93+70+91)/6));assert.equal(roster.roleFit(field,'ЗЩ'),field.rate);
+ const finish=roster.onRole(field,'НП');assert.equal(finish.role,'НП');assert.equal(finish.baseRate,field.rate);assert(finish.rolePenalty>0);
+ assert.equal(finish.rate,roster.rating(finish));
+ const gk=roster.onRole(field,'GK');assert.equal(gk.role,'ВР');
+ assert.equal(gk.rate,roster.rating(gk));assert(gk.rate<field.rate);
+ const fielder=roster.onRole(catalog.find(c=>c.id==='g4'),'ПЗ');
+ assert.equal(fielder.rate,roster.rating(fielder));
+ assert.equal(roster.profile({role:'GK',gk:{diving:80,handling:70,kicking:60,reflexes:85,speed:57,positioning:88}}).rate,73);
+});
+test('colored series packs honor the advertised series on promo rolls',()=>{
+ const ids=['night','ember','aurora'];
+ for(const id of ids){
+  const p=roster.getPack(id);assert.equal(p.seriesId,id);
+  const items=roster.openPack(game(1000),id,catalog,()=>.9999);
+  assert.equal(items.length,4);assert(items.every(i=>i.card.seriesId===id&&i.card.rate!==99));
+  assert(items.every(i=>i.card.seriesColor===p.color));
+ }
+});
+test('daily pack stays stable within a UTC day; rotation, discount and actual odds match',()=>{
+ const first=roster.dailyPack('2026-07-14T01:00:00Z'),same=roster.dailyPack('2026-07-14T23:59:59Z'),next=roster.dailyPack('2026-07-15T00:00:00Z');
+ assert.deepEqual(first,same);assert.notEqual(first.seriesId,next.seriesId);
+ assert.equal(first.endsAt,'2026-07-15T00:00:00.000Z');
+ assert.equal(first.id,'daily');assert.deepEqual(first.odds,roster.getPack(first.sourceId).odds);
+ assert(first.price<roster.getPack(first.sourceId).price);
+ const s=game(2000),items=roster.openPack(s,'daily',catalog,()=>.9999,'2026-07-14T01:00:00Z');
+ assert(items.every(i=>i.card.seriesId===first.seriesId));
+ assert.equal(s.coins,2000-first.price);
 });

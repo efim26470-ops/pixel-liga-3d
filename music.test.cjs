@@ -1,72 +1,63 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const M=require('./music.js');
 const fake=()=>{
- let active=0, peak=0,calls=0, schedule=null, created=0, ctx;
- const live=new Map(),l={};
- function parameter(){return{value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){},cancelScheduledValues(){}}}
- function node(){return{connect(){},disconnect(){},gain:parameter(),frequency:parameter(),Q:parameter()}}
- class Audio{
-  constructor(){created++;ctx=this;this.currentTime=0;this.sampleRate=12000;this.state='suspended';this.destination=node();}
-  createGain(){return node()}
-  createBuffer(){return{getChannelData:()=>new Float32Array(4000)}}
-  createBiquadFilter(){return node()}
-  createOscillator(){const s=node();s.start=()=>{calls++;active++;peak=Math.max(peak,active);};s.stop=t=>live.set(s,t);return s;}
-  createBufferSource(){return this.createOscillator()}
-  async resume(){this.state='running'}
-  async close(){this.state='closed'}
+ let active=null, created=0, handlers={};
+ class Audio {
+  constructor(){active=this;created++;this.calls=0;this.paused=true;this.events=new Map();}
+  addEventListener(k,f){this.events.set(k,f)}
+  removeEventListener(k){this.events.delete(k)}
+  removeAttribute(k){delete this[k]}
+  send(k){this.events.get(k)?.()}
+  async play(){this.calls++;this.paused=false;}
+  pause(){this.paused=true;}
  }
- const doc={hidden:false,addEventListener:(k,f)=>{l[k]=f;},removeEventListener:k=>{delete l[k];}};
- const options={AudioContext:Audio, document:doc,
-  setInterval:cb=>{schedule=cb;return 0;},clearInterval:()=>{schedule=null;}};
- function elapse(n){
-  for(let i=0;i<n;i++){
-   ctx.currentTime+=.025;
-   for(const [s,t] of live)if(t<=ctx.currentTime){active--;live.delete(s);s.onended?.();}
-   schedule?.();
-  }
- }
- return{options,elapse,doc,l,counts:()=>({created,peak,calls})};
+ const document={hidden:false,addEventListener:(k,f)=>{handlers[k]=f;},removeEventListener:k=>{delete handlers[k];}};
+ return{options:{Audio,document},document,handlers,el:()=>active,created:()=>created};
 };
-test('three distinct original playlists with two bilingual tracks each',()=>{
- assert.equal(M.lists.length,3);
- assert.equal(new Set(M.lists.map(l=>l.id)).size,3);
- const tracks=M.lists.flatMap(l=>l.tracks);
- assert.equal(tracks.length,6);
- assert.equal(new Set(tracks.map(t=>t.id)).size,6);
- assert(tracks.every(t=>t.name&&t.nameEn&&t.bpm>=90&&t.melody.length===4));
+test('bilingual playlists use seven credited local recordings with playable file payloads',()=>{
+ assert.equal(M.lists.length,3);assert.equal(M.credits.length,7);
+ const licenseText=fs.readFileSync(path.join(__dirname,'MUSIC-LICENSES.txt'),'utf8');
+ for(const t of M.credits){
+  assert.match(t.sourceUrl,/^https:\/\/(incompetech.com|www.scottbuckley.com.au)\//);
+  assert.equal(t.license,'CC BY 4.0');
+  assert.match(t.src,/^\.\/music-[a-z-]+\.mp3$/);
+  const bytes=fs.readFileSync(path.join(__dirname,t.src));
+  assert(bytes.length>800000&&bytes.length<2400000);
+  assert.equal(bytes.subarray(0,3).toString(),'ID3');
+  assert(licenseText.includes(t.name)&&licenseText.includes(t.sourceUrl));
+ }
 });
-test('controls do not create or start sound until play; switch tracks and cap voice count',async()=>{
+test('nothing starts until play, track advances, volume is quiet and control works',async()=>{
  const f=fake(),player=M.create(f.options),seen=[];
  player.onChange(s=>seen.push(s.trackId));
  assert.equal(player.current().playing,false);
  assert.equal(player.setList('garage'),true);
  assert.equal(player.setList('wrong'),false);
- assert.equal(f.counts().created,0);
- assert.equal(player.current().trackId,'underpass');
+ assert.equal(f.created(),0);assert.equal(player.current().trackId,'lobby');
  assert.equal(await player.play(),true);
- f.elapse(1900);
- assert.equal(player.current().trackId,'late-shift');
- assert(f.counts().peak<=64&&f.counts().peak>=1);
- assert.equal(player.next().trackId,'underpass');
- assert.equal(player.setVolume(5),1);
- assert.equal(player.setVolume(-1),0);
- assert(seen.includes('late-shift'));
- player.pause();
- const count=f.counts().calls;
- f.elapse(120);
- assert.equal(f.counts().calls,count);
- await player.dispose();
- assert.equal(player.current().available,false);
+ assert.equal(f.el().src,'./music-lobby.mp3');
+ assert(f.el().volume<.4);f.el().send('ended');await Promise.resolve();
+ assert.equal(player.current().trackId,'airport-lounge');
+ assert.equal(f.el().src,'./music-airport-lounge.mp3');
+ assert.equal(player.next().trackId,'local-forecast');await Promise.resolve();
+ assert.equal(player.setVolume(5),1);assert.equal(player.setVolume(-1),0);
+ assert(seen.includes('airport-lounge'));
+ player.pause();assert.equal(f.el().paused,true);
+ await player.dispose();assert.equal(player.current().available,false);
 });
-test('background visibility pauses scheduling and avoids an unbounded note queue',async()=>{
- const f=fake(),p=M.create(f.options);await p.play();f.elapse(55);
- f.doc.hidden=true;f.l.visibilitychange();const before=f.counts().calls;f.elapse(1300);
- assert.equal(f.counts().calls,before);
- f.doc.hidden=false;f.l.visibilitychange();f.elapse(40);
- assert(f.counts().calls>before);
- assert.equal(p.current().playing,true);
- await p.dispose();
- assert.equal(f.l.visibilitychange,undefined);
+test('background visibility pauses and resumes only explicitly enabled play',async()=>{
+ const f=fake(),p=M.create(f.options);await p.play();
+ f.document.hidden=true;f.handlers.visibilitychange();assert.equal(f.el().paused,true);
+ const previous=f.el().calls;
+ f.document.hidden=false;f.handlers.visibilitychange();await Promise.resolve();
+ assert.equal(f.el().calls,previous+1);assert.equal(p.current().playing,true);
+ p.pause();
+ f.document.hidden=true;f.handlers.visibilitychange();
+ f.document.hidden=false;f.handlers.visibilitychange();await Promise.resolve();
+ assert.equal(f.el().calls,previous+1);
+ await p.dispose();assert.equal(f.handlers.visibilitychange,undefined);
 });

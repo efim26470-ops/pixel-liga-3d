@@ -20,6 +20,26 @@
 Закрытая городская арена с длинной двускатной крышей.|An indoor city ground with a long gabled roof.
 Открытые ярусные трибуны и горный горизонт.|Open terraces with a mountain skyline.
 Двор с граффити, лестницами и стальной оградой.|A graffiti-covered court with stairs and steel fences.
+Решающий|Crucial
+момент.|moment.
+РЕШАЮЩИЙ|CRUCIAL
+МОМЕНТ.|MOMENT.
+Лицензии музыки|Music licences
+Предложение истекло|Offer expired
+Особая серия|Special series
+Показать весь набор|Show the full pack
+xG — оценка качества моментов, а не фактические голы.|xG estimates chance quality; it is not the actual score.
+Эмблема|Club crest
+По умолчанию|Default
+Исполнитель пенальти|Penalty taker
+Исполнитель штрафного|Free-kick taker
+Счёт на момент остановки|Score at stoppage
+Матч прерван|Match abandoned
+МАТЧ ПРЕРВАН|MATCH ABANDONED
+Завершить матч?|End the match?
+Покажу отчёт, монеты за незавершённый матч не начисляются.|The report is available. Unfinished matches earn no coins.
+Выключить музыку|Turn music off
+Включить музыку|Turn music on
 Пиксельная лига 3D · Футбол 5×5|Pixel Liga 3D · Five-a-side football
 Пиксельная лига — браузерный футбол 5×5 в настоящем 3D.|Pixel Liga — play 3D football in your browser.
 Пиксельная лига 3D|Pixel Liga 3D
@@ -73,7 +93,7 @@
 Команда|Team
 Сложность|Difficulty
 Длительность|Duration
-Любитель|Rookie
+Любитель|Amateur
 Профи|Pro
 Легенда|Legend
 Стартовая пятёрка|Starting five
@@ -499,6 +519,47 @@
 Фото игрока|Player Portrait
 Лицо игрока|Player Portrait
 Штрафной с игры|Match Free Kick
+Ожидаемые голы (xG)|Expected Goals (xG)
+Ожидаемые голы|Expected Goals
+В створ, %|On Target, %
+Точность ударов|Shot Accuracy
+Точность передач, %|Pass Accuracy, %
+За матч|Per Match
+Рейтинг на позиции|Position Rating
+Скрытый бриллиант|Hidden Gem
+Нырки|Diving
+Игра руками|Handling
+Удары от ворот|Kicking
+Рефлексы|Reflexes
+Выбор позиции|Positioning
+Новичок|Beginner
+Полупрофи|Semi-Pro
+Мастер|Master
+Решающий момент|Decisive Moment
+Решающие моменты|Decisive Moments
+Выпуск дня|Daily Drop
+В продаже до|Available Until
+Завершить матч|End Match
+Временные наборы|Limited-Time Packs
+Набор дня|Daily Pack
+Истекает через|Expires In
+Время истекло|Expired
+Лимит покупок|Purchase Limit
+Наборы события|Event Packs
+Лимит достигнут|Limit Reached
+Ежедневный|Daily
+Обновляется через|Refreshes In
+Осталось времени|Time Left
+До конца события|Event Ends In
+Пак дня|Daily Pack
+Продолжить матч|Resume Match
+Пропустить|Skip
+Пропустить анимацию|Skip Animation
+Пропустить выход|Skip Walkout
+ВЫХОД ИЗ ПАКА|PACK WALKOUT
+Дубликат · +25 монет|Duplicate · +25 Coins
+Командная статистика|Team Stats
+Статистика игроков|Player Stats
 Один матч против ИИ.|One match against the AI.
 3 × 3, маленькие ворота и игра от бортов.|3v3, small goals and rebounds off the boards.
 Полуфинал и финал.|A semifinal and a final.
@@ -577,6 +638,7 @@
   m=s.match(/^ГОЛ · (.*)$/);if(m)return 'GOAL · '+(simple(m[1])??m[1]);
   m=s.match(/^(ЖЁЛТАЯ КАРТОЧКА|КРАСНАЯ КАРТОЧКА|УДАЛЕНИЕ|ФОЛ|ШТРАФНОЙ УДАР)[: ·]+(.+)$/i);if(m)return tr(m[1])+' · '+m[2];
   m=s.match(/^((?:\d+\s+)?(?:[А-ЯЁ]+\s*)+) OVR$/);if(m)return tr(m[1])+' OVR';
+  m=s.match(/^(В продаже до|Истекает через|Обновляется через|Осталось времени)(:?\s+)(.+)$/i);if(m)return tr(m[1])+m[2]+m[3];
   m=s.match(/^(.+?) (\d+\s*:\s*\d+) (.+?) · (\d+:\d+)$/);if(m)return tr(m[1])+' '+m[2]+' '+tr(m[3])+' · '+m[4];
   m=s.match(/^Удары: ([\d :]+) · Владение (\d+)%$/);if(m)return 'Shots: '+m[1]+' · Possession '+m[2]+'%';
   m=s.match(/^◆ (.+) · ПОБЕД (\d+) · КУБКОВ (\d+)$/);if(m)return '◆ '+m[1]+' · WINS '+m[2]+' · CUPS '+m[3];

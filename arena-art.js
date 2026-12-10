@@ -13,13 +13,21 @@
   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
   if(l>.001)d.box((a[0]+b[0])/2,h,(a[1]+b[1])/2,l,.13,w,color,Math.atan2(dz,dx));
  }
+ // The decorative cage mesh remains visible in near views but is softened before wires become subpixel.
+ function wireInk(d,x,y,z,color,w){
+  if(typeof d.project!=='function'||typeof d.f!=='number'||color.length!==9)return color;
+  const px=d.project(v(x,y,z));if(!px)return color;
+  const density=d.f*w/Math.max(1,px.z),u=Math.max(0,Math.min(1,(density-.28)/1.08));
+  const alpha=Math.round(parseInt(color.slice(7,9),16)*(.31+.69*u*u*(3-2*u)));
+  return color.slice(0,7)+alpha.toString(16).padStart(2,'0');
+ }
  function line(d,x0,y0,x1,y1,z,w,color){
   const l=Math.hypot(x1-x0,y1-y0)||1,ox=(y1-y0)*w/(l*2),oy=(x0-x1)*w/(l*2);
-  d.poly([v(x0+ox,y0+oy,z),v(x1+ox,y1+oy,z),v(x1-ox,y1-oy,z),v(x0-ox,y0-oy,z)],color);
+  d.poly([v(x0+ox,y0+oy,z),v(x1+ox,y1+oy,z),v(x1-ox,y1-oy,z),v(x0-ox,y0-oy,z)],wireInk(d,(x0+x1)/2,(y0+y1)/2,z,color,w));
  }
  function endline(d,z0,y0,z1,y1,x,w,color){
   const l=Math.hypot(z1-z0,y1-y0)||1,oz=(y1-y0)*w/(l*2),oy=(z0-z1)*w/(l*2);
-  d.poly([v(x,y0+oy,z0+oz),v(x,y1+oy,z1+oz),v(x,y1-oy,z1-oz),v(x,y0-oy,z0-oz)],color);
+  d.poly([v(x,y0+oy,z0+oz),v(x,y1+oy,z1+oz),v(x,y1-oy,z1-oz),v(x,y0-oy,z0-oz)],wireInk(d,x,(y0+y1)/2,(z0+z1)/2,color,w));
  }
  const smallText={
   A:['010','101','111','101','101'],R:['110','101','110','101','101'],
@@ -45,7 +53,7 @@
  }
  function streetFence(d,f,industrial){
   const x=f.x+2.7,z=-f.z-2.0,base=industrial?.84:.68,top=industrial?3.5:5.0;
-  const post=industrial?'#42586d':'#3e5e58', trim=industrial?'#f4b65c':'#8fcbb6', mesh=industrial?'#607786ba':'#649b83b9';
+  const post=industrial?'#42586d':'#3e5e58', trim=industrial?'#f4b65c':'#8fcbb6', mesh=industrial?'#607786a7':'#649b83a6';
   const baseColor=industrial?'#243e4d':'#2e5144';
   d.box(0,0,z,2*x,.69,.38,baseColor);
   d.box(0,base,z,2*x,.11,.14,post);d.box(0,top-.1,z,2*x,.14,.12,trim);
@@ -60,8 +68,8 @@
     }else{
       range(4,j=>{
        const y=base+.05+j*(top-base)/5.8;
-       line(d,a,y,b,Math.min(top,y+1.30),z+.04,.043,mesh);
-       line(d,a,Math.min(top,y+1.30),b,y,z+.04,.043,mesh);
+       line(d,a,y,b,Math.min(top,y+1.30),z+.04,.052,mesh);
+       line(d,a,Math.min(top,y+1.30),b,y,z+.04,.052,mesh);
       });
     }
    }
