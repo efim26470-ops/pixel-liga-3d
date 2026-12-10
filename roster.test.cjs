@@ -208,3 +208,62 @@ test('keeper and tier premium packs only contain their advertised card pools',()
  }
  assert.equal(roster.oddsLabel('icon','ru'),'Икона 99');
 });
+
+test('detailed attributes are deterministic, bounded, and do not alter any of the six headline stats',()=>{
+ for(const card of catalog.filter((_,i)=>i%49===0)){
+  const snapshot=JSON.stringify(card),detail=roster.detailedStats(card);
+  assert.deepEqual(detail,roster.detailedStats({...card}));
+  assert.equal(roster.detailedStats(card),detail);
+  for(const [group,attrs] of Object.entries(detail)){
+   assert.equal(Object.keys(attrs).length,Object.keys(roster.detailGroups[group].keys).length);
+   assert(Object.values(attrs).every(v=>Number.isInteger(v)&&v>=1&&v<=99));
+  }
+  assert.equal(JSON.stringify(card),snapshot);assert.equal(roster.rating(card),card.rate);
+  if(card.role==='ВР'){
+   assert.deepEqual(Object.fromEntries(roster.keeperKeys.map(k=>[k,detail.goalkeeping[k]])),card.gk);
+   assert(Number.isInteger(detail.goalkeeping.oneOnOnes));
+  }else assert(!detail.goalkeeping);
+ }
+});
+test('equally rated high forwards trade shot power for finish and explosive pace for long runs',()=>{
+ const candidate=roster.profile({id:'shared-forward-test',role:'НП',rate:91,pace:91,dribble:91,
+  shot:91,defense:91,pass:91,physical:91,build:1,height:180});
+ const poacher=roster.detailedStats({...candidate,archetype:'poacher'});
+ const target=roster.detailedStats({...candidate,archetype:'target'});
+ const speedster=roster.detailedStats({...candidate,archetype:'speedster'});
+ assert(poacher.shot.finishing>target.shot.finishing);
+ assert(target.shot.shotPower>poacher.shot.shotPower);
+ assert(speedster.pace.acceleration>target.pace.acceleration);
+ assert(speedster.pace.sprintSpeed<target.pace.sprintSpeed);
+ assert(target.physical.strength>speedster.physical.strength);
+});
+test('50/60/70/100 bulk packs draw the exact advertised at-least-one 90+ probabilities, with no promos',()=>{
+ for(const count of [50,60,70,100]){
+  const id='bulk'+count,p=roster.getPack(id);
+  assert.equal(p.count,count);
+  assert.equal(p.highOdds.threshold,90);
+  assert(p.highOdds.slot>0&&p.highOdds.slot<.001);
+  assert(p.highOdds.pack>p.highOdds.slot&&p.highOdds.pack<.065);
+  assert(Math.abs(p.highOdds.slot-(p.odds['90–94']+p.odds['95–96']))<1e-12);
+  assert(Math.abs(p.highOdds.pack-(1-Math.pow(1-p.highOdds.slot,count)))<1e-12);
+  assert(Math.abs(Object.values(p.odds).reduce((a,b)=>a+b,0)-1)<1e-12);
+  const s=game(20000),got=roster.openPack(s,id,catalog,()=>.999999);
+  assert.equal(got.length,count);
+  assert(got.every(({card:c})=>c.rate>=95&&c.rate<=96&&c.tier!=='promo'&&!c.chase));
+  assert.equal(new Set(s.owned).size,s.owned.length);
+  assert.equal(new Set(got.map(x=>x.card.id)).size,s.owned.length);
+  assert.equal(s.coins,20000-p.price+got.filter(g=>g.duplicate).length*25);
+ }
+});
+test('bulk opening charges only when funds suffice, and repeated pulls save each player once',()=>{
+ const id='bulk100',p=roster.getPack(id),no=game(p.price-1);
+ assert.equal(roster.openPack(no,id,catalog,()=>.19),null);
+ assert.deepEqual(no,game(p.price-1));
+ const s=game(p.price*2),draw=()=>.27;
+ const first=roster.openPack(s,id,catalog,draw);
+ const second=roster.openPack(s,id,catalog,draw);
+ assert.equal(first.filter(c=>c.duplicate).length,0);
+ assert.equal(second.filter(c=>c.duplicate).length,100);
+ assert.equal(s.owned.length,100);
+ assert.equal(s.coins,2500);
+});

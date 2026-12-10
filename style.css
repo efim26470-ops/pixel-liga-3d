@@ -422,3 +422,49 @@ dialog:has(.walkout) #dialogActions,dialog.walkoutDialog #dialogActions{padding:
 .objectiveMeter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;font-size:.85rem}
 .objectiveMeter progress{accent-color:var(--quest);width:100%;height:.65rem}
 .objectiveCoins{font-size:clamp(24px,6vw,48px);font-weight:800;color:#c8fa92}
+
+/* 06 • Summit – compact sports broadcast layouts */
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+body .shell:is([data-screen="squad"],[data-screen="club"],[data-screen="kit"],[data-screen="settings"]) .sectionTitle h2{font-size:clamp(25px,4.2vw,50px)}
+body .shell :is(.quickTile,.modeCard){text-align:left;background:linear-gradient(100deg,#152126ec,#111c2585);border:0;border-left:2px solid #718a87;border-radius:0 6px 6px 0;transition:border-color .16s,background .16s,transform .16s}
+body .shell :is(.quickTile,.modeCard):is(:hover,:focus-visible){border-color:#d9ff87;background:#263739;transform:translateX(3px)}
+.settingsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.settingsGrid label{display:grid;gap:6px;color:#c5d5da}
+.settingsGrid select{width:100%}
+.settingsFold,.detailStats{border-top:1px solid #67828c66;margin-top:12px;background:#111b26dd}
+.settingsFold summary,.detailStats summary{font-weight:770;padding:14px;cursor:pointer;color:#d9ff87}
+.danger{border-color:#e48a81!important;color:#ffd2c9!important}
+.detailColumns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,167px),1fr));gap:10px;padding:0 12px 12px}
+.detailColumns section{padding:10px;background:#223344;border-radius:4px}
+.detailColumns h3{margin:0 0 7px;font-size:.84rem;color:#d9ff87}
+.detailColumns section div{display:flex;justify-content:space-between;align-items:start;gap:5px;font-size:.79rem;line-height:1.35;padding:3px 0;border-top:1px solid #cceeff15}
+.clubPitch{background:repeating-linear-gradient(#143b2e 0 65px,#173f30 65px 130px);border:1px solid #7eb99591;padding:clamp(8px,2vw,19px);border-radius:8px;position:relative}
+.clubPitch>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;padding-bottom:7px;border-bottom:1px solid #b1dfc080}
+.lineLane{padding:5px 0;text-align:center;border-bottom:1px dashed #b1dfc064}
+.lineLane:last-child{border-bottom:0}
+.lineLane>span{display:block;color:#ccf7d8;font-size:.71rem;text-transform:uppercase;letter-spacing:.11em}
+.lineLane>div{display:flex;align-items:start;justify-content:center;flex-wrap:wrap;gap:6px}
+.fieldSlot{display:grid;gap:4px;max-width:133px;min-width:92px;width:28%}
+.fieldSlot select{min-width:0;width:100%;font-size:.77rem;padding:.24em}
+.fieldSlot .futcard{min-height:0;width:100%}
+.fieldSlot .cardBody{min-height:105px;padding:6px}
+.fieldSlot .cardBody .fitTag{position:absolute;top:7px;right:4px;z-index:2}
+.fieldSlot .cardBody strong,.fieldSlot .cardBody small{overflow-wrap:anywhere}
+.summitBoard{border-inline-start:2px solid #d6ff84;background:linear-gradient(110deg,#22363bed,#0d1828e3);padding:clamp(12px,3vw,30px)}
+.summitBoard h2{font-size:clamp(35px,8vw,76px);margin:0;letter-spacing:-.04em}
+.summitRounds{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:7px}
+.summitRounds li{display:grid;gap:4px;background:#142332;padding:10px;border-top:2px solid #506781}
+.summitRounds li[data-step="won"]{border-color:#8bcc9d}
+.summitRounds li[data-step="live"]{border-color:#d9ff87;background:#314638}
+.summitRounds li>b{color:#d9ff87;font-size:1.3rem}
+.scorerList{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:5px 15px;padding:0;color:#d1e8df}
+#latestScorer{max-width:170px;color:#dcff8f;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#banner.scorerBanner{display:grid;grid-template-columns:65px minmax(100px,270px);align-items:center;gap:10px;text-align:left;background:linear-gradient(110deg,#214134,#101f29);padding:12px 20px;letter-spacing:normal}
+#banner.scorerBanner[hidden]{display:none}
+.scorerBanner .goalPortrait{width:65px;height:64px;display:grid;align-content:center}
+.scorerBanner .goalPortrait svg{width:100%;height:auto}
+.scorerBanner strong{display:block;font-size:clamp(16px,2.8vw,31px)}
+.scorerBanner small{font-size:.68rem;color:#e3ffa0}
+.packOddsSummary{font-size:.74rem;color:#d8fea8;margin:2px 0}
+@media(max-width:620px){#latestScorer{max-width:115px;font-size:.65rem}.fieldSlot .cardBody{padding:3px}.fieldSlot .cardNation{font-size:.6rem}}
+@media(prefers-reduced-motion:reduce){body .shell :is(.quickTile,.modeCard){transition:none!important}}

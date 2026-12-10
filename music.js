@@ -14,9 +14,14 @@
   ['floating-cities','Floating Cities','Kevin MacLeod',kSource('USUAN1600018')],
   ['lobby','Lobby Time','Kevin MacLeod',kSource('USUAN1600054')],
   ['airport-lounge','Airport Lounge','Kevin MacLeod',kSource('USUAN1100806')],
-  ['local-forecast','Local Forecast - Slower','Kevin MacLeod',kSource('USUAN1300011')]
+  ['local-forecast','Local Forecast - Slower','Kevin MacLeod',kSource('USUAN1300011')],
+  ['nonstop','Nonstop','Kevin MacLeod',kSource('USUAN1600042')],
+  ['brain-dance','Brain Dance','Kevin MacLeod',kSource('USUAN2300006')],
+  ['zigzag','ZigZag','Kevin MacLeod',kSource('USUAN1600049')],
+  ['cloud-dancer','Cloud Dancer','Kevin MacLeod',kSource('USUAN2300007')]
  ].map(([id,name,artist,source])=>Object.freeze({id,name,nameEn:name,artist,source,sourceUrl:source,license,licenseUrl,src:'./music-'+id+'.mp3'}));
  const lists=Object.freeze([
+  ['kickoff','К дню матча','Kickoff',[7,8,9,10]],
   ['night','Тихий вечер','Quiet Evening',[0,1,2,3]],
   ['garage','Лаунж и джаз','Lounge & Jazz',[4,5,6]],
   ['arena','День матча','Matchday Mix',[1,6,3,5,0,4,2]]

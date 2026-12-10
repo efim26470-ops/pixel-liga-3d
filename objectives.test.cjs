@@ -13,7 +13,7 @@ test('counts distinct long shots, assists and a hat-trick only once per complete
  O.goal(m,1,{flight:'shot',goalShot:{id:5,side:1,long:true,assisted:true}});
  O.goal(m,0,{flight:'deflect',goalShot:{id:2,side:0,long:true,assisted:true}});
  assert(M.result(s,m)>0);assert.equal(M.result(s,m),0);
- assert.deepEqual(s.objectives.counts,{long:2,assisted:2,hats:1,street:1,clean:1});
+ for(const [k,v] of Object.entries({long:2,assisted:2,hats:1,street:1,clean:1}))assert.equal(s.objectives.counts[k],v);
  assert.equal(s.stats.goals,3);
 });
 test('match shots are attributed at the actual goal-line crossing',()=>{

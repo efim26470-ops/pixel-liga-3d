@@ -3,6 +3,17 @@
 })(globalThis,function(){
  'use strict';
  const phrases=`
+СЕЗОН 06|SEASON 06
+СЕЗОН 06 / 3D|SEASON 06 / 3D
+ПИКСЕЛЬНАЯ ЛИГА / 08 АРЕН / СЕЗОН 06|PIXEL LEAGUE / 08 VENUES / SEASON 06
+Путь|Road to
+на вершину.|the Summit.
+Карьера тренера|Manager Career
+Трансферы, чемпионат и академия|Transfers, league and academy
+Турнир «Вершина»|Summit Tournament
+Пять побед подряд|Five straight wins
+Дополнительные характеристики|Detailed attributes
+
 СЕЗОН 05 / 3D|SEASON 05 / 3D
 СЕЗОН 05|SEASON 05
 ПИКСЕЛЬНАЯ ЛИГА / 08 АРЕН / СЕЗОН 05|PIXEL LEAGUE / 08 VENUES / SEASON 05

@@ -128,6 +128,123 @@
   return {...result,nativeRole:from,baseRate:p.rate,rolePenalty:Math.max(0,p.rate-result.rate)};
  }
  function roleFit(card,requested){return onRole(card,requested).rate;}
+ const detailGroup=(name,nameEn,rows)=>Object.freeze({name,nameEn,keys:Object.freeze(Object.fromEntries(rows.map(([k,a,b])=>[k,Object.freeze([a,b])])) )});
+ const detailGroups=Object.freeze({
+  pace:detailGroup('Скорость','Pace',[
+   ['acceleration','Разгон','Acceleration'],['sprintSpeed','Скорость рывка','Sprint speed']
+  ]),
+  shot:detailGroup('Удары','Shooting',[
+   ['positioning','Выбор позиции','Attacking positioning'],['finishing','Завершение','Finishing'],
+   ['shotPower','Сила удара','Shot power'],['longShots','Дальние удары','Long shots'],
+   ['volleys','Удары с лёта','Volleys'],['penalties','Пенальти','Penalties']
+  ]),
+  pass:detailGroup('Передачи','Passing',[
+   ['vision','Видение поля','Vision'],['crossing','Навесы','Crossing'],
+   ['freeKickAccuracy','Точность штрафных','Free-kick accuracy'],['shortPassing','Короткий пас','Short passing'],
+   ['longPassing','Длинный пас','Long passing'],['curve','Подкрутка','Curve']
+  ]),
+  dribble:detailGroup('Дриблинг','Dribbling',[
+   ['agility','Ловкость','Agility'],['balance','Баланс','Balance'],
+   ['reactions','Реакция','Reactions'],['ballControl','Приём мяча','Ball control'],
+   ['dribbling','Обводка','Dribbling'],['composure','Хладнокровие','Composure']
+  ]),
+  defense:detailGroup('Оборона','Defending',[
+   ['interceptions','Перехваты','Interceptions'],['headingAccuracy','Игра головой','Heading accuracy'],
+   ['defensiveAwareness','Выбор позиции','Defensive awareness'],['standingTackle','Отбор','Standing tackle'],
+   ['slidingTackle','Подкат','Sliding tackle']
+  ]),
+  physical:detailGroup('Физика','Physical',[
+   ['jumping','Прыжок','Jumping'],['stamina','Выносливость','Stamina'],
+   ['strength','Сила','Strength'],['aggression','Напор','Aggression']
+  ]),
+  goalkeeping:detailGroup('Вратарская игра','Goalkeeping',[
+   ['diving','Прыжок за мячом','Diving'],['handling','Фиксация мяча','Handling'],
+   ['kicking','Ввод ногой','Kicking'],['reflexes','Рефлексы','Reflexes'],
+   ['speed','Скорость выхода','Speed'],['positioning','Игра на позиции','Positioning'],
+   ['closeRange','Сейвы в упор','Close-range saves'],['highClaims','Выходы на навес','High claims'],
+   ['oneOnOnes','Выходы один на один','One-on-ones'],['throwAccuracy','Точность броска','Throw accuracy'],
+   ['footwork','Работа ног','Footwork']
+  ])
+ });
+ const detailStyles={
+  shotstopper:{closeRange:12,oneOnOnes:3,highClaims:-3,throwAccuracy:-11,footwork:-4},
+  sweeper:{closeRange:-4,oneOnOnes:13,highClaims:-5,throwAccuracy:1,footwork:8},
+  safepair:{closeRange:3,oneOnOnes:-3,highClaims:15,throwAccuracy:-9,footwork:-5},
+  distributor:{closeRange:-9,oneOnOnes:-4,highClaims:-3,throwAccuracy:16,footwork:7},
+  enforcer:{standingTackle:8,slidingTackle:7,interceptions:-6,defensiveAwareness:-5,strength:14,aggression:8,stamina:-12,jumping:-4},
+  ballplayer:{longPassing:13,shortPassing:5,curve:-4,crossing:-9,headingAccuracy:6,slidingTackle:-7},
+  fullback:{acceleration:7,sprintSpeed:-7,crossing:12,freeKickAccuracy:-8,longPassing:2,shortPassing:-9,stamina:13,strength:-10},
+  reader:{interceptions:13,defensiveAwareness:6,headingAccuracy:-6,slidingTackle:-8},
+  orchestrator:{vision:13,longPassing:10,shortPassing:6,crossing:-7,freeKickAccuracy:-9,curve:-10,composure:9,agility:-7},
+  engine:{stamina:18,strength:-7,jumping:-5,aggression:-6,shortPassing:7,freeKickAccuracy:-7},
+  artist:{agility:12,dribbling:9,ballControl:7,balance:4,composure:-11,reactions:-9,acceleration:8,sprintSpeed:-8},
+  anchor:{defensiveAwareness:11,interceptions:10,slidingTackle:-8,headingAccuracy:-5,longPassing:8,crossing:-8,curve:-5},
+  poacher:{positioning:12,finishing:11,longShots:-13,penalties:-7,shotPower:-4,volleys:3},
+  speedster:{acceleration:12,sprintSpeed:-12,dribbling:9,agility:12,composure:-11,balance:-4,finishing:7,shotPower:-5},
+  target:{shotPower:10,volleys:8,longShots:-9,penalties:-8,headingAccuracy:13,interceptions:-7,standingTackle:-4,strength:14,stamina:-9,agility:-10,balance:9},
+  secondstriker:{finishing:7,penalties:7,positioning:6,shotPower:-9,longShots:-5,vision:10,shortPassing:8,crossing:-8}
+ };
+ const detailCache=new WeakMap();
+ function detailedStats(card){
+  const valid=card&&typeof card==='object', cached=valid&&detailCache.get(card);
+  if(cached)return cached;
+  const p=profile(valid?card:{}), seedKey=String(p.baseId||p.personId||p.id||p.name||'liga');
+  const role=p.role, rare=p.chase===true, style=detailStyles[p.archetype]||{};
+  const specialized=Object.keys(style).length>0;
+  // Physique contributes a modest directional bias rather than stacking a
+  // free advantage: strengths shift points away from a different skill.
+  const height=(p.height-180)*.29, body=(p.build-1)*38;
+  const physicalBias={acceleration:-body*.43,sprintSpeed:body*.43,
+   agility:-body*.90-height*.40,balance:body*.78-height*.27,jumping:height*.86-body*.23,
+   strength:body+height*.56,stamina:-body*.68-height*.22,headingAccuracy:height*.88,
+   highClaims:height*.95+body*.32,footwork:-height*.35-body*.35};
+  const fieldBias={
+   'ВР':{longPassing:5,crossing:-8,freeKickAccuracy:-7,defensiveAwareness:5,slidingTackle:-6},
+   'ЗЩ':{headingAccuracy:5,standingTackle:4,interceptions:3,penalties:-3,vision:-3},
+   'ПЗ':{vision:6,shortPassing:5,longPassing:3,finishing:-4,positioning:-4},
+   'НП':{positioning:5,finishing:4,volleys:5,defensiveAwareness:-4,slidingTackle:-4}
+  }[role];
+  const eliteWeak={
+   pace:['acceleration','sprintSpeed'],shot:['penalties','volleys','longShots'],
+   pass:['freeKickAccuracy','crossing','longPassing'],dribble:['balance','composure'],
+   defense:['slidingTackle','headingAccuracy'],physical:['stamina','aggression']
+  };
+  const out={};
+  for(const g of statKeys){
+   const keys=Object.keys(detailGroups[g].keys),anchor=p[g], weak=eliteWeak[g];
+   const explicitWeak=anchor>=87&&!rare&&weak[pick(seedKey,'detail-weak-'+g,weak.length)];
+   const details=Object.fromEntries(keys.map(k=>{
+    const seedSwing=pick(seedKey,'detail:'+g+':'+k,17)-8;
+    const deviation=(style[k]||0)+(physicalBias[k]||0)+(fieldBias[k]||0)+seedSwing*(specialized?.65:1)
+      -(explicitWeak===k?7:0);
+    return [k,bounded(anchor+deviation,1,99)];
+   }));
+   // Keep secondary metrics around their headline player ability. At the cap
+   // use slight headroom so that a sprint 99 needn't imply acceleration 99.
+   const adjusted=rare?anchor:anchor>=98?anchor-(g==='pace'?2:3):anchor;
+   out[g]=Object.freeze(center(details,keys,adjusted));
+  }
+  if(p.gk){
+   const stat=p.gk;
+   const mix=(entries)=>entries.reduce((n,[v,w])=>n+v*w,0);
+   const goals={
+    closeRange:mix([[stat.reflexes,.66],[stat.diving,.34]]),
+    highClaims:mix([[stat.handling,.55],[stat.positioning,.45]]),
+    oneOnOnes:mix([[stat.speed,.29],[stat.diving,.28],[stat.reflexes,.43]]),
+    throwAccuracy:mix([[stat.kicking,.43],[stat.handling,.45],[stat.positioning,.12]]),
+    footwork:mix([[stat.speed,.37],[stat.reflexes,.37],[stat.kicking,.26]])
+   };
+   out.goalkeeping=Object.freeze({...stat,...Object.fromEntries(Object.entries(goals).map(([k,v])=>[k,
+    bounded(v+(style[k]||0)+(physicalBias[k]||0)+pick(seedKey,'detail-keeper:'+k,13)-6,1,99)]))});
+  }
+  const frozen=Object.freeze(out);
+  if(valid)detailCache.set(card,frozen);
+  return frozen;
+ }
+ function detailValue(card,group,key){
+  const value=detailedStats(card)?.[group]?.[key];
+  return Number.isFinite(value)?value:null;
+ }
  const reserves={
   aurora:['Глеб Мамонов','Демьян Светлов','Энрике Нуньес','Никита Чернов'],
   volna:['Антон Ольхов','Давид Ортега','Арман Ким','Рико Фонт'],
@@ -158,7 +275,9 @@
  const ratingBands=Object.freeze({
   '72–76':Object.freeze([72,76]),'77–82':Object.freeze([77,82]),'83–86':Object.freeze([83,86]),
   '84–87':Object.freeze([84,87]),'88–91':Object.freeze([88,91]),
-  '92–95':Object.freeze([92,95]),'92–93':Object.freeze([92,93]),'94–96':Object.freeze([94,96])
+  '92–95':Object.freeze([92,95]),'92–93':Object.freeze([92,93]),'94–96':Object.freeze([94,96]),
+  '49–69':Object.freeze([49,69]),'70–79':Object.freeze([70,79]),'80–84':Object.freeze([80,84]),
+  '85–89':Object.freeze([85,89]),'90–94':Object.freeze([90,94]),'95–96':Object.freeze([95,96])
  });
  function oddsLabel(band,lang='ru'){
   if(Object.hasOwn(ratingBands,band))return band+(lang==='en'?' OVR':' РЕЙТ');
@@ -171,6 +290,13 @@
  const seriesPack=(id,price,odds)=>definition(id,series[id].name,series[id].nameEn,price,4,odds,{
   series:id,seriesId:id,color:series[id].color,tone:series[id].tone
  });
+ function bulkPack(count,price,uncommon,strong,standout,top,rare){
+  const slot=top+rare;
+  const odds={'49–69':1-uncommon-strong-standout-slot,'70–79':uncommon,'80–84':strong,'85–89':standout,'90–94':top,'95–96':rare};
+  const highOdds=Object.freeze({threshold:90,slot,pack:-Math.expm1(count*Math.log1p(-slot))});
+  return definition('bulk'+count,'Большой набор · '+count,'Bulk Pack · '+count,price,count,odds,
+   {ratingPack:true,bulk:true,highOdds});
+ }
  const staticPacks=Object.freeze({
   starter:definition('starter','Стартовый','Starter',0,4,{bronze:.7,silver:.3},{once:true}),
   bronze:definition('bronze','Бронзовый','Bronze',90,3,{bronze:.72,silver:.28}),
@@ -188,7 +314,11 @@
   scouting72:definition('scouting72','Скаутинг 72–86','Scouting 72–86',415,5,{'72–76':.57,'77–82':.34,'83–86':.09},{ratingPack:true}),
   rated84:definition('rated84','Игроки 84–95','Players 84–95',895,4,{'84–87':.57,'88–91':.35,'92–95':.08},{ratingPack:true}),
   rated88:definition('rated88','Элитный резерв 88–96','Elite Reserves 88–96',1280,4,{'88–91':.71,'92–93':.25,'94–96':.04},{ratingPack:true}),
-  keepers:definition('keepers','Вратарская школа','Goalkeeper Academy',530,4,{silver:.45,gold:.40,elite:.15},{role:'ВР',roleName:'Только вратари',roleNameEn:'Goalkeepers only'})
+  keepers:definition('keepers','Вратарская школа','Goalkeeper Academy',530,4,{silver:.45,gold:.40,elite:.15},{role:'ВР',roleName:'Только вратари',roleNameEn:'Goalkeepers only'}),
+  bulk50:bulkPack(50,2900,.230,.025,.0028,.00030,.00002),
+  bulk60:bulkPack(60,3450,.244,.029,.0031,.00036,.00003),
+  bulk70:bulkPack(70,4050,.252,.037,.0038,.00045,.00004),
+  bulk100:bulkPack(100,5600,.270,.043,.0045,.00055,.00006)
  });
  function dailyPack(date=new Date()){
   const timestamp=+new Date(date), day=Math.floor((Number.isFinite(timestamp)?timestamp:Date.now())/86400000);
@@ -361,18 +491,20 @@
    })];
   }));
   if(Object.keys(p.odds).some(t=>pools[t].length===0))return null;
-  const got=[];
+  const got=[],owned=new Set(state.owned),seen=new Set(),available=Object.fromEntries(Object.entries(pools).map(([k,v])=>[k,v.slice()]));
   for(let i=0;i<p.count;i++){
-   const tier=pickTier(p.odds,roll(rng)),pool=pools[tier];
-   const available=pool.filter(c=>!got.some(g=>g.card.id===c.id));
-   // The special 99 pool may contain only one player. Repeat rolls of that
-   // tiny pool in a single pack count as duplicates and earn the normal refund.
-   const draw=available.length?available:pool,card=draw[Math.floor(roll(rng)*draw.length)];
-   got.push({card,duplicate:state.owned.includes(card.id)||got.some(g=>g.card.id===card.id)});
+   const tier=pickTier(p.odds,roll(rng)),pool=pools[tier],remaining=available[tier];
+   const next=roll(rng),card=remaining.length?remaining.splice(Math.floor(next*remaining.length),1)[0]:pool[Math.floor(next*pool.length)];
+   // Card selection within a band is without replacement until that band
+   // runs out (possible for the single-icon pool), but band odds never move.
+   got.push({card,duplicate:owned.has(card.id)||seen.has(card.id)});
+   seen.add(card.id);
   }
   state.coins-=p.price;
   if(p.once)state.freePack=true;
-  for(const {card,duplicate} of got)if(duplicate)state.coins+=25;else state.owned.push(card.id);
+  let refund=0;
+  for(const {card,duplicate} of got)if(duplicate)refund+=25;else state.owned.push(card.id);
+  state.coins+=refund;
   return got;
  }
  const challenges=Object.freeze(Object.fromEntries([
@@ -405,7 +537,7 @@
  function exchange(state,ids,cards,rng=Math.random){return exchangeChallenge(state,'classic',ids,cards,rng);}
  const code='LIGA-TEST',testCoins=6500,promoCodes=Object.freeze({
   [code]:testCoins,'LIGA-KICKOFF':2500,'LIGA-STREET':5000,'LIGA-NIGHT':10000,
-  'LIGA-SCOUT':12000,'LIGA-EMBER':18000,'LIGA-AURORA':24000
+  'LIGA-START8':1500,'LIGA-CLUB8':2400,'LIGA-SUMMIT8':3600,'LIGA-SCOUT':12000,'LIGA-EMBER':18000,'LIGA-AURORA':24000
  });
  function redeem(state,value){
   const cleaned=String(value||'').trim().toUpperCase();
@@ -415,5 +547,5 @@
   state.redeemedCodes=[...new Set(already),cleaned];if(cleaned===code)state.testRedeemed=true;
   state.coins+=promoCodes[cleaned];return true;
  }
- return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,bench,extend,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
+ return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,detailGroups,detailedStats,detailValue,bench,extend,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
 });

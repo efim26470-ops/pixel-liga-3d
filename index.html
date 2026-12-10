@@ -3,14 +3,14 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111827"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Пиксельная лига — браузерный футбол 3×3, 5×5 и 7×7 в настоящем 3D.">
-<title>Пиксельная лига 3D · Футбол 3×3, 5×5 и 7×7</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=7">
-</head><body>
+<title>Пиксельная лига 3D · Футбол 3×3, 5×5 и 7×7</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="career.css?v=8"></head><body>
 <div class="shell" data-screen="play">
 <div class="world" aria-hidden="true"><canvas id="preview" width="1280" height="720"></canvas><div class="worldShade"></div></div>
 <div class="sceneTag" aria-hidden="true"><small id="sceneType">ПРЯМОЙ ЭФИР</small><strong id="sceneTitle">Крыши мегаполиса</strong><span>● LIVE 3D</span></div>
 <header class="top">
  <button class="logo" type="button" id="home"><img src="icon.svg" width="38" height="38" alt=""><b>ПИКСЕЛЬНАЯ<br>ЛИГА <em>3D</em></b></button>
- <div class="topTools"><span class="online"><i></i> СЕЗОН 05</span><button id="fullscreen" class="mini" aria-label="На весь экран" title="На весь экран">⛶</button><span class="coin" title="Игровые монеты"><i>◆</i><b id="navcoins">450</b></span><button id="sound" class="mini" aria-pressed="false" aria-label="Включить звук">♩</button></div>
+ <div class="topTools"><span class="online"><i></i> СЕЗОН 06</span><button id="fullscreen" class="mini" aria-label="На весь экран" title="На весь экран">⛶</button><span class="coin" title="Игровые монеты"><i>◆</i><b id="navcoins">450</b></span><button id="sound" class="mini" aria-pressed="false" aria-label="Включить звук">♩</button></div>
 </header>
 <main id="menu">
 <nav class="nav" aria-label="Главное меню">
@@ -21,14 +21,14 @@
  <button data-tab="settings" aria-pressed="false"><i>05</i>Настройки</button>
 </nav>
 <div id="hero" class="hero">
- <div class="hero-copy"><span class="index">СЕЗОН 05 / 3D</span><h1>Легенды<br><em>трибун.</em></h1><p>Футбол 3 × 3, 5 × 5 и 7 × 7.</p><div class="hero-actions"><button class="primary" id="instant">Быстрый матч</button></div></div>
+ <div class="hero-copy"><span class="index">СЕЗОН 06 / 3D</span><h1>Путь<br><em>на вершину.</em></h1><p>Футбол 3 × 3, 5 × 5 и 7 × 7.</p><div class="hero-actions"><button class="primary" id="instant">Быстрый матч</button></div></div>
 
 </div>
 <section id="page" class="page" aria-label="Настройки и режимы"></section>
-<footer><span>ПИКСЕЛЬНАЯ ЛИГА / 08 АРЕН / СЕЗОН 05</span><button id="help">Управление</button></footer>
+<footer><span>ПИКСЕЛЬНАЯ ЛИГА / 08 АРЕН / СЕЗОН 06</span><button id="help">Управление</button></footer>
 </main>
 <main id="match" class="match" hidden>
- <div class="match-head"><span class="liveBadge"><i></i> LIVE</span><div class="scoreline"><span id="same1">AUR</span><strong id="score">0 : 0</strong><span id="same2">ZRY</span></div><b id="clock">00:00</b><span id="matchArena"></span><button id="pause" class="mini" title="Пауза" aria-label="Пауза">Ⅱ</button><button id="matchFull" class="mini" aria-label="На весь экран" title="На весь экран">⛶</button></div>
+ <div class="match-head"><span class="liveBadge"><i></i> LIVE</span><div class="scoreline"><span id="same1">AUR</span><strong id="score">0 : 0</strong><span id="same2">ZRY</span></div><b id="clock">00:00</b><span id="matchArena"></span><small id="latestScorer" hidden></small><button id="pause" class="mini" title="Пауза" aria-label="Пауза">Ⅱ</button><button id="matchFull" class="mini" aria-label="На весь экран" title="На весь экран">⛶</button></div>
  <div class="pitchCanvas" id="pitchBox"><canvas id="field" width="720" height="414" aria-label="Футбольное поле 3D"></canvas><div id="banner" class="goalBanner" role="status" hidden></div></div>
  <div class="fieldBar"><div class="playerHud"><span id="player"></span><span id="possession"></span></div><canvas id="radar" width="125" height="68" aria-label="Мини-карта поля"></canvas><div class="charge"><span>СИЛА УДАРА</span><progress id="power" max="1" value="0"></progress></div></div>
  <div class="desktopKeys" id="desktopKeys"></div><div class="drillHint">Стрелки для прицеливания · удерживай кнопку удара для силы</div>
@@ -36,5 +36,5 @@
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="dialog"><div id="dialogContent"></div><div id="dialogActions" class="dialogActions"></div></dialog>
-</div><script src="controls.js?v=7"></script><script src="locale.js?v=7"></script><script src="roster.js?v=7"></script><script src="arena-art.js?v=7"></script><script src="objectives.js?v=7"></script><script src="model.js?v=7"></script><script src="render.js?v=7"></script><script src="portraits.js?v=7"></script><script src="music.js?v=7"></script><script src="release-ui.js?v=7"></script><script src="app.js?v=7"></script>
+</div><script src="controls.js?v=8"></script><script src="locale.js?v=8"></script><script src="roster.js?v=8"></script><script src="arena-art.js?v=8"></script><script src="objectives.js?v=8"></script><script src="season.js?v=8"></script><script src="model.js?v=8"></script><script src="render.js?v=8"></script><script src="portraits.js?v=8"></script><script src="music.js?v=8"></script><script src="release-ui.js?v=8"></script><script src="career.js?v=8"></script><script src="career-ui.js?v=8"></script><script src="app.js?v=8"></script>
 </body></html>

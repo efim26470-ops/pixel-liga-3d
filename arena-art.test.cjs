@@ -138,3 +138,30 @@ test('refined perimeter geometry does not place opaque scenery inside the field'
   }
  }
 });
+test('live menu routes have distinct animated worlds and low graphics actually cuts draw work',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+ const sandbox={LigaArenaArt:A};sandbox.window=sandbox;
+ vm.runInNewContext(fs.readFileSync(require.resolve('./render.js'),'utf8'),sandbox);
+ let count=0,xsum=0;const digest=()=>crypto.createHash('sha256');
+ const grad={addColorStop:()=>{}};
+ const noop=(...args)=>{count++;for(const a of args)if(typeof a==='number'){finite(a);xsum+=a;}};
+ const c={createLinearGradient:()=>grad,createRadialGradient:()=>grad};
+ for(const fn of ['beginPath','moveTo','lineTo','fill','stroke','fillRect','closePath','clip','arc','save','restore','translate','scale','fillText'])c[fn]=noop;
+ const styles=new Set(),routes=['squad','club','clubLine','store','exchange','objectives','collection','kit'];
+ const arena={style:'city',sky:['#131847','#4a809b'],turf:['#245650','#3c7855'],trim:'#d49d79',accent:'#fde3ae',seats:'#4a6078'};
+ const players=Array.from({length:10},(_,i)=>({id:i,slot:i%5,side:+(i>=5),gk:i%5===0,skin:i%5,x:(i-5)*3,z:(i%4-2)*3,dir:i>=5?Math.PI:0,vx:i%6,vz:3,num:i+10,name:'A. Player',profile:{build:.92,height:171,boots:'#6bbf94'},wiggle:i*.57}));
+ const m={arena,t:10.20,n:5,field:{x:39,z:24,goal:5.25,bar:3},cfg:{camera:'tv'},home:{home:'#1b7a89',alt:'#dfcca0',pattern:'chevron'},awayColor:'#b95652',active:4,players,ball:{x:8,y:1,z:0,spin:4}};
+ const d=new sandbox.Liga3D({width:1066,height:700,getContext:()=>c});
+ const draw=(name,t,low,preview)=>{
+  count=xsum=0;m.cfg.graphics=low?'low':'high';d.render(m,preview,t,name);
+  return [count,xsum];
+ };
+ for(const name of routes){
+  const first=draw(name,1500,false,true),second=draw(name,2290,false,true),low=draw(name,1500,true,true);
+  assert(first[0]>350,name);assert.notDeepEqual(first,second,name+' animates');
+  assert(low[0]<first[0],name+' drops ornamentation in low mode');
+  styles.add(digest().update(first.join(':')).digest('hex'));
+ }
+ assert.equal(styles.size,routes.length);
+ assert(draw('play',1500,true,false)[0]<draw('play',1500,false,false)[0]);
+});

@@ -40,3 +40,21 @@ Local asset: music-airport-lounge.mp3
 "Local Forecast - Slower" by Kevin MacLeod (incompetech.com) — CC BY 4.0
 Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300011
 Local asset: music-local-forecast.mp3
+
+Плейлист «К дню матча» / Kickoff playlist
+
+"Nonstop" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600042
+Local asset: music-nonstop.mp3
+
+"Brain Dance" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300006
+Local asset: music-brain-dance.mp3
+
+"ZigZag" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600049
+Local asset: music-zigzag.mp3
+
+"Cloud Dancer" by Kevin MacLeod (incompetech.com) — CC BY 4.0
+Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300007
+Local asset: music-cloud-dancer.mp3

@@ -18,8 +18,8 @@ const fake=()=>{
  const document={hidden:false,addEventListener:(k,f)=>{handlers[k]=f;},removeEventListener:k=>{delete handlers[k];}};
  return{options:{Audio,document},document,handlers,el:()=>active,created:()=>created};
 };
-test('bilingual playlists use seven credited local recordings with playable file payloads',()=>{
- assert.equal(M.lists.length,3);assert.equal(M.credits.length,7);
+test('bilingual playlists use eleven credited local recordings with playable file payloads',()=>{
+ assert.equal(M.lists.length,4);assert.equal(M.credits.length,11);
  const licenseText=fs.readFileSync(path.join(__dirname,'MUSIC-LICENSES.txt'),'utf8');
  for(const t of M.credits){
   assert.match(t.sourceUrl,/^https:\/\/(incompetech.com|www.scottbuckley.com.au)\//);
@@ -60,4 +60,13 @@ test('background visibility pauses and resumes only explicitly enabled play',asy
  f.document.hidden=false;f.handlers.visibilitychange();await Promise.resolve();
  assert.equal(f.el().calls,previous+1);
  await p.dispose();assert.equal(f.handlers.visibilitychange,undefined);
+});
+
+test('new saves start with Kickoff but old playlist keys and track orders remain intact',()=>{
+ const f=fake(),p=M.create(f.options);
+ assert.equal(p.current().listId,'kickoff');assert.equal(p.current().trackId,'nonstop');
+ assert.deepEqual(M.lists[0].tracks.map(t=>t.id),['nonstop','brain-dance','zigzag','cloud-dancer']);
+ assert.deepEqual(M.lists.find(l=>l.id==='night').tracks.map(t=>t.id),['elementary','dream-culture','life-is','floating-cities']);
+ assert.deepEqual(M.lists.find(l=>l.id==='garage').tracks.map(t=>t.id),['lobby','airport-lounge','local-forecast']);
+ assert.equal(p.setList('arena'),true);assert.equal(p.current().trackId,'dream-culture');assert.equal(f.created(),0);
 });
