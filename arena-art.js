@@ -331,6 +331,60 @@
    }
   }
  }
+ // Broad textured-by-geometry concourses, floor signage, and stadium-scale objects.
+ // The technical areas are deliberately shallow to keep all gameplay cameras unobstructed.
+ function surround(d,m){
+  const A=m.arena,P=m.field||{x:39,z:24},x=P.x,z=P.z,street=A.street;
+  const accent=A.trim||A.accent||'#a5c4ba';
+  if(street){
+   const lane=z+3.45;
+   const industrial=A.style==='dockyard',asphalt=industrial?'#384650':'#604f50';
+   for(const sg of [-1,1]){
+    d.rect(sg<0?-x-10:x+1.6,lane-.74,sg<0?-x-1.6:x+10,lane+3.95,.016,asphalt);
+    const p=sg*(x+3.7);
+    for(let i=0;i<5;i++){
+     const l=p+sg*i*.79,L=Math.min(l,l+.39*sg),R=Math.max(l,l+.39*sg);
+     d.rect(L,lane-.13,R,lane+.18,.027,industrial?'#ac8c55':'#84716b');
+    }
+    for(let i=0;i<4;i++){const a=p+sg*(1.1+i*.82);
+     d.box(a,0,lane+.91,.10,.45,.10,industrial?'#926c48':'#635751');
+    }
+   }
+   for(const p of [-x*.57,0,x*.57]){
+    const q=-z-3.10,c=industrial?'#837251':'#66555c';
+    d.box(p,.08,q,3.54,.28,.45,c);
+    d.box(p,.32,q,3.42,.09,.46,accent);
+   }
+   return;
+  }
+  // Near touchline: two low dugouts and route markings. Behind the field, add a stepped entry and walkway.
+  d.rect(-x-6,z+2.32,x+6,z+9.0,-.038,'#2d3f41');
+  d.rect(-x-6,z+8.95,x+6,z+9.48,-.032,'#48605d');
+  d.rect(-x-6,-z-4.9,x+6,-z-2.02,-.023,'#2d3e42');
+  const marking=A.style==='city'?'#c29783':A.style==='port'?'#aab8a0':'#8ca6a1';
+  for(let i=0;i<17;i++){
+   const a=-x+(i+.36)*2*x/17;
+   d.rect(a,z+3.28,a+(2*x/17)*.48,z+3.40,-.011,marking);
+  }
+  for(const sign of [-1,1]){
+   const a=sign*x*.32,q=z+5.73;
+   d.box(a,0,q,9.3,.32,2.14,'#536465');
+   d.box(a,.30,q+.26,8.48,.31,.71,'#293b45');
+   d.box(a,.60,q+.63,8.53,.39,.17,'#425762');
+   // Long team-color stripe, not separate thin pieces that shimmer when moving.
+   d.box(a,.34,q-.48,8.95,.14,.12,accent);
+   for(const sx of [-1,1])d.box(a+sx*4.52,.04,q,.13,.61,1.76,'#344952');
+  }
+  const b=-z-2.83;
+  for(const x0 of [-x*.62,x*.62]){
+   // Small tunnel read at turf level from end and broadcast camera alike.
+   d.box(x0,.02,b,3.75,.28,1.10,'#202e34');
+   d.box(x0-.84,.25,b,.31,1.06,1.15,'#465861');
+   d.box(x0+.84,.25,b,.31,1.06,1.15,'#465861');
+   d.box(x0,1.28,b,2.04,.21,1.17,'#506676');
+   d.box(x0,1.41,b+.60,1.75,.11,.08,accent);
+  }
+ }
  function kit(d,p,jersey,alt,pattern){
   if(pattern!=='chevron'&&pattern!=='pins')return false;
   const angle=p.dir||0,r0=Math.cos(angle),r1=Math.sin(angle);
@@ -354,5 +408,5 @@
   }
   return true;
  }
- return {street,stands,kit};
+ return {street,stands,surround,kit};
 });

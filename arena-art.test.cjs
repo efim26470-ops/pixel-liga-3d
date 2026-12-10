@@ -82,3 +82,59 @@ test('keeper loads before launch, reaches without a spine fold, lands, then reco
   prev=p;
  }
 });
+test('outfield, keeper and referee all produce both complete arms in every renderer entry pose',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const sandbox={LigaArenaArt:A};sandbox.window=sandbox;
+ vm.runInNewContext(fs.readFileSync(require.resolve('./render.js'),'utf8'),sandbox);
+ const grad={addColorStop:()=>{}};
+ const noop=(...args)=>{finite(args);};
+ const c={createLinearGradient:()=>grad,createRadialGradient:()=>grad};
+ for(const fn of ['beginPath','moveTo','lineTo','fill','stroke','fillRect','closePath','clip','arc','save','restore','translate','scale','fillText'])c[fn]=noop;
+ const d=new sandbox.Liga3D({width:1066,height:700,getContext:()=>c});
+ const armChains=[], player=d.player.bind(d),limb=d.limb.bind(d);
+ d.player=function(m,p,preview){
+  const chain=[];d.limb=(...args)=>{
+   // The connected arm chain uses the render's explicit sleeve/arm depth offset.
+   if(args[8]===-.025){finite(args);chain.push(args);}
+   limb(...args);
+  };
+  try{player(m,p,preview);}finally{d.limb=limb;}
+  if(!p.sentOff&&!p.hidden)armChains.push({id:p.id,chain});
+ };
+ const arena={style:'city',sky:['#131847','#4a809b'],turf:['#245650','#3c7855'],trim:'#d49d79',accent:'#fde3ae',seats:'#4a6078'};
+ const players=Array.from({length:10},(_,i)=>({id:i,slot:i%5,side:+(i>=5),gk:i%5===0,skin:i%5,x:(i-5)*3,z:(i%4-2)*3,dir:i>=5?Math.PI:0,vx:i%6,vz:3,num:i+10,name:'A. Player',profile:{build:.92,height:171,boots:'#6bbf94'},wiggle:i*.57}));
+ const ref={x:3,z:-2,dir:.8,signal:'yellow',until:11};
+ const m={arena,t:10.20,n:5,field:{x:39,z:24,goal:5.25,bar:3},cfg:{camera:'tv'},home:{home:'#1b7a89',alt:'#dfcca0',pattern:'chevron'},awayColor:'#b95652',active:4,players,ref,ball:{x:8,y:1,z:0,spin:4}};
+ const scenarios=[
+  {id:'match',patch:{},preview:false},
+  {id:'menus',patch:{},preview:true,scene:'squad'},
+  {id:'tutorial',patch:{drill:{type:'penalty',aim:-.5,shot:0,wait:0}},preview:false},
+  {id:'celebrating',patch:{goalBall:{...m.ball},net:{at:9.78,dir:1,z:.2,y:.6,power:33}},preview:false},
+  {id:'saving',patch:{},preview:false,players:players.map((p,i)=>i===0?{...p,dive:9.97,diveDir:-1}:p)}
+ ];
+ for(const item of scenarios){
+  armChains.length=0;
+  d.render({...m,...item.patch,players:item.players||players},item.preview,1200,item.scene||'play');
+  assert(armChains.length>=5,item.id);
+  for(const a of armChains){
+   assert.equal(a.chain.length,8,`${item.id} player ${a.id}`);
+   for(const [from,to] of a.chain)assert(Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)>.045, item.id+' id '+a.id+' length '+Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z));
+   const p=a.chain[3][1],q=a.chain[7][1];assert(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)>.16);
+  }
+  if(item.id==='celebrating'){
+   const a=armChains.find(p=>p.id===4);
+   assert(a.chain[3][1].y>players[4].profile.height/100,'raised arms visible for an outfield celebration');
+  }
+ }
+});
+test('refined perimeter geometry does not place opaque scenery inside the field',()=>{
+ const field={x:39,z:24};const a=recorder();
+ A.surround(a.d,{arena:{style:'city'},field});assert(a.ops.length>=22);
+ for(const x of a.ops){
+  if(x.method==='box'){
+   const [,y,z,,h,d]=x.args;
+   assert(Math.abs(z)-d/2>field.z,'opaque equipment must stay outside the touchline');
+   assert(y+h<1.6,'dugout or tunnel should not obscure the match');
+  }
+ }
+});

@@ -3,6 +3,12 @@
 })(globalThis,function(){
  'use strict';
  const phrases=`
+СЕЗОН 05 / 3D|SEASON 05 / 3D
+СЕЗОН 05|SEASON 05
+ПИКСЕЛЬНАЯ ЛИГА / 08 АРЕН / СЕЗОН 05|PIXEL LEAGUE / 08 VENUES / SEASON 05
+Легенды|Terrace
+трибун.|legends.
+Задания|Objectives
 Под|Match
 свисток.|night.
 Футбол 3 × 3, 5 × 5 и 7 × 7.|Football in 3v3, 5v5 and 7v7.

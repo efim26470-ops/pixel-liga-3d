@@ -177,7 +177,11 @@ class Draw3D{
   // Continuous base under alternate mowing stripes: adjoining antialiased strips no longer expose seams.
   this.rect(-x,-z,x,z,0,m.arena.turf[0]);
   for(let i=1;i<12;i+=2)this.rect(-x+i*x/6,-z,-x+(i+1)*x/6,z,.003,m.arena.turf[1]);
-  this.light(0,0,47,'#bdffd52e');
+  this.light(0,0,47,'#bdffd522');
+  if(m.arena.style==='city'){this.light(-x*.48,-z*.43,x*.62,'#ffc09134');this.light(x*.44,z*.54,x*.65,'#536aa326');}
+  if(m.arena.style==='port'||m.arena.style==='dockyard'){this.light(-x*.62,z*.40,x*.72,'#719dbb26');this.light(x*.56,-z*.52,x*.52,'#ecc09321');}
+  if(m.arena.style==='summit')this.light(x*.77,-z*.46,x*.74,'#dfe9c032');
+  if(m.arena.style==='alley')this.light(0,z*.43,x*.84,'#f6b77d42');
   if(m.arena.style==='neon'){this.light(-27,-11,32,'#735dfe5a');this.light(29,-9,30,'#51aaff55');}
   const border=(x1,z1,x2,z2,w=.19)=>this.bar(v(x1,.038,z1),v(x2,.038,z2),w,cl,-999);
   border(-x,-z,x,-z);border(x,-z,x,z);border(x,z,-x,z);border(-x,z,-x,-z);border(0,-z,0,z);
@@ -258,8 +262,8 @@ class Draw3D{
  }
  backdrop(m){
   const st=m.arena, a=st.trim;
-  if(st.street){Art.street(this,m);return;}
-  this.endStands(m);
+  if(st.street){Art.street(this,m);Art.surround(this,m);return;}
+  Art.surround(this,m);this.endStands(m);
   if(m.n===7||st.style==='summit'||st.style==='metro'){Art.stands(this,m);this.grandstand(m);return;}
   // Far-side architecture lives in world space, not in the HUD.
   if(st.style==='city'){
@@ -416,18 +420,35 @@ class Draw3D{
    if(pattern==='stripe')decal([[.17,-.15],[.685,-.15],[.685,-.062],[.17,-.062]]);
    if(pattern==='split')decal([[.16,0],[.686,0],[.686,.19],[.16,.19]]);
   }
+  // The shirt sleeve, exposed arm, and palm use one connected skeletal chain.
+  // 'signalsOfficially' must be boolean: undefined * offset was the cause of the invisible limbs.
+  const goalElapsed=m.net?m.t-m.net.at:Infinity;
+  const celebrating=!ref&&!gk&&!m.drill&&!preview&&m.goalBall&&p.side===(m.net?.dir>0?0:1)&&p.slot!==0;
+  const cheer=celebrating?ease(0,.35,goalElapsed)*(1-ease(1.05,1.58,goalElapsed)):0;
   for(const k of [-1,1]){
-   const f=Math.sin(cycle)*k,shoulder=pelvis(-.012,.62,k*.279),official=ref&&p.signal&&k===1;
+   const f=Math.sin(cycle)*k,shoulder=pelvis(-.012,.625,k*.293),signalsOfficially=Boolean(ref&&p.signal&&k===1);
    const reach=g.reach*(k===dir?1:.64);
-   const standardElbow=pelvis(-f*run*.235-.07-.10*slide,.326+.32*official,k*(.398+.17*official));
-   const standardPalm=pelvis(-f*run*.36+.052-.115*slide,.126+.77*official,k*(.388+.42*official));
-   const elbow=lerp(standardElbow,pelvis(.13,.825,k*.35+dir*.06),reach);
-   const palm=lerp(standardPalm,pelvis(.27,1.101,k*.375+dir*.093),reach);
-   const sleeve=lerp(shoulder,elbow,.49);
-   part(shoulder,sleeve,.124,.103,jersey);part(sleeve,elbow,.097,.077,skin);
-   part(elbow,palm,.083,.051,skin);part(palm,sum(palm,mul(up,-.06*scale)),.060,.047,gk?'#e0e5df':skin);
-   if(official&&['yellow','red'].includes(p.signal)){
-    const card=p.signal==='red'?'#ff3f3d':'#fff34f',P=sum(palm,mul(up,.095));
+   const upPose=signalsOfficially?1:cheer,balance=slide*.59+kick*.30;
+   const standardElbow=pelvis(-f*run*.235-.064-.07*slide+.035*upPose,.315+.34*upPose+.07*balance,k*(.429+.148*upPose+.116*balance));
+   const standardWrist=pelvis(-f*run*.36+.052-.094*slide+.059*upPose,.080+.949*upPose+.11*balance,k*(.427+.152*upPose+.113*balance));
+   const joint=(from,to,min,max,fallback)=>{
+    const delta=sub(to,from),actual=Math.hypot(delta.x,delta.y,delta.z);
+    const axis=actual>.040?mul(delta,1/actual):unit(fallback);
+    return sum(from,mul(axis,clamp(actual,min*scale,max*scale)));
+   };
+   const outward=mul(right,k);
+   const elbow=joint(shoulder,lerp(standardElbow,pelvis(.144,.825,k*.365+dir*.076),reach),.255,.397,outward);
+   const wrist=joint(elbow,lerp(standardWrist,pelvis(.285,1.117,k*.389+dir*.100),reach),.216,.364,forward);
+   const sleeve=lerp(shoulder,elbow,.445),armDirection=unit(sub(wrist,elbow)),hand=sum(wrist,mul(armDirection,(gk?.151:.128)*scale));
+   const sleeveIn=lerp(shoulder,sleeve,.11),sleeveOut=lerp(sleeve,elbow,.038);
+   const pInk=gk?'#e4efe8':skin;
+   const limb=(from,to,r1,r2,color)=>this.limb(from,to,r1*build,r2*build,color,8,.95,forward,-.025);
+   limb(sleeveIn,sleeveOut,.133,.119,jersey);
+   limb(sleeve,lerp(elbow,wrist,.075),.105,.087,skin);
+   limb(lerp(elbow,sleeve,.034),lerp(wrist,hand,.085),.094,.064,skin);
+   limb(wrist,hand,gk?.088:.077,gk?.063:.053,pInk);
+   if(signalsOfficially&&['yellow','red'].includes(p.signal)){
+    const card=p.signal==='red'?'#ff3f3d':'#fff34f',P=sum(hand,mul(up,.095));
     this.poly([sum(P,v(-.09,0,0)),sum(P,v(.09,0,0)),sum(P,v(.09,.24,0)),sum(P,v(-.09,.24,0))],card,false,-.085);
    }
   }

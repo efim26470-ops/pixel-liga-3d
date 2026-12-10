@@ -402,3 +402,23 @@ dialog:has(.walkout) #dialogActions,dialog.walkoutDialog #dialogActions{padding:
 .scoreReport .reportNote{margin:2px 0}
 .walkout[data-series=ember]{--spark:#ffcfb4;--stage:#341f28;--flare:#973e4a;--edge:#fc9b75}
 .walkout[data-series=aurora]{--spark:#c1efff;--stage:#182954;--flare:#266794;--edge:#9ad5ff}
+
+/* Season 05: transparent reward tracks and identity badges. */
+.cardNation{display:inline-flex;align-items:center;justify-content:center;gap:.22em;padding:.2em .43em;border:1px solid #ffffff3a;border-radius:4px;background:#111b26e8;color:#f5fbff;font-weight:720;font-size:12px;line-height:1.2}
+.cardBody>.cardNation{position:absolute;z-index:2;right:5px;bottom:2.6rem;pointer-events:none}
+.profileTop .cardNation,.walkoutLead .cardNation{width:max-content;margin:.2rem auto}
+.objectiveBoard{--quest:#c8fa92}
+.objectiveBoard header{border-top:1px solid #c8fa9266;background:linear-gradient(115deg,#183535b8,#102332db);padding:clamp(16px,3vw,34px);margin-bottom:14px}
+.objectiveBoard h2{margin:.25rem 0;font-size:clamp(30px,5vw,58px);letter-spacing:-.04em}
+.objectiveBoard p{color:#c1d5db}
+.objectiveBadges{display:flex;flex-wrap:wrap;gap:8px;font-size:.81rem}
+.objectiveBadges b{background:#0b1528;border:1px solid #c8fa924a;padding:.4rem .65rem}
+.objectiveGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:10px}
+.objective{display:grid;grid-template-rows:auto auto 1fr auto auto auto;gap:8px;padding:14px;background:#131e30;border:1px solid #34516a;min-width:0}
+.objective[data-ready="true"]{border-color:var(--quest);background:linear-gradient(135deg,#223931,#122235)}
+.objective[data-done="true"]{border-color:#4f716b}
+.objective h3,.objective p{margin:0}
+.objective .kick{color:var(--quest);font-size:.77rem}
+.objectiveMeter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;font-size:.85rem}
+.objectiveMeter progress{accent-color:var(--quest);width:100%;height:.65rem}
+.objectiveCoins{font-size:clamp(24px,6vw,48px);font-weight:800;color:#c8fa92}

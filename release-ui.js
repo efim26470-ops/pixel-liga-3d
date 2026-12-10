@@ -41,7 +41,7 @@
   return '<section class="walkout" data-tier="'+tier+'" data-series="'+escape(card.seriesId||'')+'"><div class="walkoutBeam" aria-hidden="true"></div>'+
    '<div class="walkoutPortrait" aria-hidden="true">'+(Portraits?.svg(card)||'')+'</div><div class="walkoutCopy">'+
    '<span class="walkoutKicker">'+(en?'PACK WALKOUT':'ВЫХОД ИЗ ПАКА')+'</span><span class="walkoutTier" data-no-translate>'+escape(label)+'</span>'+
-   '<div class="walkoutLead"><span class="walkoutRate">'+numeric(card.rate)+' <small>'+escape(role)+'</small></span><h2 data-no-translate>'+escape(displayName)+'</h2></div>'+
+   '<div class="walkoutLead"><span class="walkoutRate">'+numeric(card.rate)+' <small>'+escape(role)+'</small></span><h2 data-no-translate>'+escape(displayName)+'</h2></div>'+(opts.nation||'')+
    '<dl class="walkoutStats" data-no-translate>'+key.map(([k,a,b,other])=>'<div><dt>'+(en?b:a)+'</dt><dd>'+numeric(card[k]??keeper?.[k]??card[other])+'</dd></div>').join('')+'</dl>'+
    (opts.duplicate?'<p class="walkoutDupe">'+(en?'Duplicate · +25 coins':'Дубликат · +25 монет')+'</p>':'')+
    '</div></section>';

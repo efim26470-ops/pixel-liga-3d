@@ -8,6 +8,41 @@
  const bounded=(n,lo,hi)=>clamp(Math.round(n),lo,hi);
  const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0;};
  const pick=(key,tag,n)=>hash(key+'|'+tag)%n;
+ // The league's entirely fictional footballers receive independent, seeded
+ // nationalities. Identity, not position/edition/OVR/name spelling, seeds it.
+ const nationList=Object.freeze([
+  ['AR','Аргентина','Argentina',7],['AT','Австрия','Austria',2],['AU','Австралия','Australia',2],
+  ['BE','Бельгия','Belgium',4],['BR','Бразилия','Brazil',8],['CA','Канада','Canada',3],
+  ['CH','Швейцария','Switzerland',3],['CL','Чили','Chile',3],['CO','Колумбия','Colombia',4],
+  ['CR','Коста-Рика','Costa Rica',2],['CZ','Чехия','Czechia',3],['DE','Германия','Germany',7],
+  ['DK','Дания','Denmark',3],['EC','Эквадор','Ecuador',3],['EG','Египет','Egypt',3],
+  ['ES','Испания','Spain',7],['FI','Финляндия','Finland',2],['FR','Франция','France',8],
+  ['GB','Великобритания','United Kingdom',7],['GH','Гана','Ghana',3],['GR','Греция','Greece',3],
+  ['HR','Хорватия','Croatia',4],['IE','Ирландия','Ireland',2],['IT','Италия','Italy',7],
+  ['JP','Япония','Japan',5],['KR','Южная Корея','South Korea',4],['MA','Марокко','Morocco',4],
+  ['MX','Мексика','Mexico',5],['NG','Нигерия','Nigeria',4],['NL','Нидерланды','Netherlands',6],
+  ['NO','Норвегия','Norway',3],['NZ','Новая Зеландия','New Zealand',1],['PE','Перу','Peru',2],
+  ['PL','Польша','Poland',4],['PT','Португалия','Portugal',6],['RO','Румыния','Romania',2],
+  ['RS','Сербия','Serbia',4],['RU','Россия','Russia',7],['SE','Швеция','Sweden',4],
+  ['SN','Сенегал','Senegal',3],['TR','Турция','Türkiye',4],['UA','Украина','Ukraine',4],
+  ['US','США','United States',5],['UY','Уругвай','Uruguay',4],['ZA','ЮАР','South Africa',2]
+ ]);
+ const toFlag=code=>String.fromCodePoint(...[...code].map(c=>0x1F1E6+c.charCodeAt(0)-65));
+ const nations=Object.freeze(Object.fromEntries(nationList.map(([code,name,nameEn])=>[code,Object.freeze({code,name,nameEn,flag:toFlag(code)})])));
+ const nationalityPool=nationList.flatMap(([code,_ru,_en,w])=>Array(w).fill(code));
+ const fallbackNation=Object.freeze({code:'',name:'Не указана',nameEn:'Unspecified',flag:''});
+ function normalizeNation(value){const code=typeof value==='string'?value.trim().toUpperCase():'';return Object.hasOwn(nations,code)?code:'';}
+ function nationality(card){
+  const supplied=normalizeNation(card?.nation);
+  if(supplied)return supplied;
+  const person=card?.baseId||card?.personId||card?.id||card?.name||'liga';
+  return nationalityPool[pick(person,'nationality-v7',nationalityPool.length)];
+ }
+ function nationInfo(cardOrCode){
+  if(typeof cardOrCode==='string')return nations[normalizeNation(cardOrCode)]||fallbackNation;
+  return cardOrCode&&typeof cardOrCode==='object'?nations[nationality(cardOrCode)]:fallbackNation;
+ }
+ function nationLabel(cardOrCode,lang='ru'){const n=nationInfo(cardOrCode);return lang==='en'?n.nameEn:n.name;}
  const ruTier={bronze:'Бронза',silver:'Серебро',gold:'Золото',elite:'Элита',promo:'Промо'};
  const enTier={bronze:'Bronze',silver:'Silver',gold:'Gold',elite:'Elite',promo:'Promo'};
  const tierFor={Бронза:'bronze',Серебро:'silver',Золото:'gold',Элита:'elite',Промо:'promo'};
@@ -61,7 +96,7 @@
   const keep=Object.fromEntries(keeperKeys.map(k=>[k,bounded(Number.isFinite(card.gk?.[k])?card.gk[k]:rate+keeperMod[k]+pick(key,'keeper-'+k,15)-7,1,99)]));
   const fieldValues=role==='ВР'?stats:center(stats,statKeys,Number.isFinite(targetRate)?targetRate:statKeys.every(k=>Number.isFinite(card[k]))?null:rate);
   const gk=role==='ВР'?center(keep,keeperKeys,Number.isFinite(targetRate)?targetRate:keeperKeys.every(k=>Number.isFinite(card.gk?.[k]))?null:rate):undefined;
-  const out={...card,...fieldValues,role,height,build,nameEn:card.nameEn||translit(card.name),
+  const out={...card,...fieldValues,role,height,build,nation:nationality(card),nameEn:card.nameEn||translit(card.name),
    foot:card.foot==='L'||card.foot==='R'?card.foot:pick(key,'foot',10)<3?'L':'R',
    skills:stars('skills',2+pick(key,'skills',3)+(rate>85?1:0)-(role==='ВР'?1:0)),
    weak:stars('weak',2+pick(key,'weak',3)+(rate>86?1:0)),
@@ -120,6 +155,16 @@
  function edition(name){
   return Object.values(series).find(x=>x.name===name);
  }
+ const ratingBands=Object.freeze({
+  '72–76':Object.freeze([72,76]),'77–82':Object.freeze([77,82]),'83–86':Object.freeze([83,86]),
+  '84–87':Object.freeze([84,87]),'88–91':Object.freeze([88,91]),
+  '92–95':Object.freeze([92,95]),'92–93':Object.freeze([92,93]),'94–96':Object.freeze([94,96])
+ });
+ function oddsLabel(band,lang='ru'){
+  if(Object.hasOwn(ratingBands,band))return band+(lang==='en'?' OVR':' РЕЙТ');
+  const labels=lang==='en'?enTier:ruTier;
+  return band==='icon'?(lang==='en'?'99 Icon':'Икона 99'):Object.hasOwn(labels,band)?labels[band]:String(band);
+ }
  function definition(id,name,nameEn,price,count,odds,extras={}){
   return Object.freeze({id,name,nameEn,price,count,once:false,odds:Object.freeze(odds),...extras});
  }
@@ -136,7 +181,14 @@
   ember:seriesPack('ember',680,{gold:.58,elite:.25,promo:.17}),
   aurora:seriesPack('aurora',780,{gold:.52,elite:.26,promo:.22}),
   scouting:definition('scouting','Пак скаута','Scouting Pack',260,6,{bronze:.42,silver:.48,gold:.10}),
-  elite:definition('elite','Элитный','Elite Pack',940,4,{gold:.53,elite:.42,promo:.05})
+  elite:definition('elite','Элитный','Elite Pack',940,4,{gold:.53,elite:.42,promo:.05}),
+  bronzePlus:definition('bronzePlus','Бронзовый плюс','Bronze Plus',160,5,{bronze:.74,silver:.25,gold:.01}),
+  silverPlus:definition('silverPlus','Серебряный плюс','Silver Plus',315,5,{silver:.72,gold:.26,elite:.02}),
+  goldPrime:definition('goldPrime','Премиум-золото','Gold Prime',650,5,{gold:.74,elite:.24,promo:.02}),
+  scouting72:definition('scouting72','Скаутинг 72–86','Scouting 72–86',415,5,{'72–76':.57,'77–82':.34,'83–86':.09},{ratingPack:true}),
+  rated84:definition('rated84','Игроки 84–95','Players 84–95',895,4,{'84–87':.57,'88–91':.35,'92–95':.08},{ratingPack:true}),
+  rated88:definition('rated88','Элитный резерв 88–96','Elite Reserves 88–96',1280,4,{'88–91':.71,'92–93':.25,'94–96':.04},{ratingPack:true}),
+  keepers:definition('keepers','Вратарская школа','Goalkeeper Academy',530,4,{silver:.45,gold:.40,elite:.15},{role:'ВР',roleName:'Только вратари',roleNameEn:'Goalkeepers only'})
  });
  function dailyPack(date=new Date()){
   const timestamp=+new Date(date), day=Math.floor((Number.isFinite(timestamp)?timestamp:Date.now())/86400000);
@@ -299,7 +351,15 @@
  function openPack(state,kind,cards,rng=Math.random,date){
   const p=getPack(kind,date);
   if(!p||!Array.isArray(state?.owned)||!Number.isFinite(state.coins)||state.coins<p.price||p.once&&state.freePack)return null;
-  const pools=Object.fromEntries(['bronze','silver','gold','elite','promo','icon'].map(t=>[t,cards.filter(c=>t==='icon'?c.chase===true:c.tier===t&&!c.chase&&(t!=='promo'||!p.series||c.seriesId===p.series))]));
+  const pools=Object.fromEntries(Object.keys(p.odds).map(t=>{
+   const range=ratingBands[t];
+   return [t,cards.filter(c=>{
+    if(p.role&&c.role!==p.role)return false;
+    if(range)return c.tier!=='promo'&&!c.chase&&c.rate>=range[0]&&c.rate<=range[1];
+    if(t==='icon')return c.chase===true;
+    return c.tier===t&&!c.chase&&(t!=='promo'||!p.series||c.seriesId===p.series);
+   })];
+  }));
   if(Object.keys(p.odds).some(t=>pools[t].length===0))return null;
   const got=[];
   for(let i=0;i<p.count;i++){
@@ -355,5 +415,5 @@
   state.redeemedCodes=[...new Set(already),cleaned];if(cleaned===code)state.testRedeemed=true;
   state.coins+=promoCodes[cleaned];return true;
  }
- return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,bench,extend,series,packs,getPack,dailyPack,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
+ return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,bench,extend,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
 });

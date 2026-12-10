@@ -162,3 +162,49 @@ test('daily pack stays stable within a UTC day; rotation, discount and actual od
  assert(items.every(i=>i.card.seriesId===first.seriesId));
  assert.equal(s.coins,2000-first.price);
 });
+
+test('nationality is assigned to fictional players deterministically and localizes the flag label',()=>{
+ assert(Object.keys(roster.nations).length>=40);
+ const actual=new Set(catalog.map(c=>c.nation));
+ assert(actual.size>=40);
+ for(const c of catalog){
+  assert.match(c.nation,/^[A-Z]{2}$/);
+  assert.equal(roster.nationInfo(c),roster.nations[c.nation]);
+  if(c.baseId)assert.equal(c.nation,catalog.find(x=>x.id===c.baseId).nation);
+ }
+ assert.equal(roster.profile({id:'club-player-1',name:'Марко',role:'ВР',rate:68}).nation,roster.profile({id:'club-player-1',name:'Marco',role:'НП',rate:99}).nation);
+ assert.deepEqual(roster.nationInfo('br'),{code:'BR',name:'Бразилия',nameEn:'Brazil',flag:'🇧🇷'});
+ assert.equal(roster.nationLabel('BR','en'),'Brazil');
+ assert.equal(roster.nationLabel('BR'),'Бразилия');
+ assert.equal(roster.nationInfo('__proto__').flag,'');
+});
+test('rating-band packs use exactly the published nonoverlapping ranges and never contain promos',()=>{
+ for(const id of ['scouting72','rated84','rated88']){
+  const p=roster.getPack(id), intervals=Object.entries(p.odds);
+  assert(p.ratingPack);
+  let progress=0,last=null;
+  for(const [key,probability] of intervals){
+   const roll=progress+probability/2;sameRange(id,roll,key,p.price);
+   progress+=probability;
+   const band=roster.ratingBands[key];
+   if(last)assert.equal(last[1]+1,band[0]);
+   last=band;
+  }
+  assert(Math.abs(progress-1)<1e-10);
+ }
+ function sameRange(id,value,key,price){
+  const [lo,hi]=roster.ratingBands[key],state=game(2000),items=roster.openPack(state,id,catalog,()=>value);
+  assert(items.length>=4);assert.equal(state.coins,2000-price);
+  assert(items.every(x=>x.card.rate>=lo&&x.card.rate<=hi&&x.card.tier!=='promo'&&!x.card.chase));
+  assert.equal(roster.oddsLabel(key,'en'),key+' OVR');
+ }
+});
+test('keeper and tier premium packs only contain their advertised card pools',()=>{
+ for(const id of ['bronzePlus','silverPlus','goldPrime','keepers']){
+  const p=roster.getPack(id),s=game(2000),got=roster.openPack(s,id,catalog,()=>.9999);
+  const last=Object.keys(p.odds).at(-1);
+  assert.equal(got.length,p.count);assert.equal(s.coins,2000-p.price);
+  assert(got.every(x=>x.card.tier===last&&!x.card.chase&&(!p.role||x.card.role===p.role)));
+ }
+ assert.equal(roster.oddsLabel('icon','ru'),'Икона 99');
+});
