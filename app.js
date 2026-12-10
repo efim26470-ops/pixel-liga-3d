@@ -13,7 +13,7 @@ function updateHints(){
 }
 function controlsPage(){
  return title('Управление','Настрой клавиатуру под себя. Экранные кнопки не меняются.')+
- '<div class="box keysBox"><h2>Клавиатура</h2><p>Нажми на назначение, затем на нужную клавишу. Настройки сохраняются в этом браузере.</p>'+
+ '<div class="box keysBox"><label class="assist"><span><strong>Помощь управления</strong><small>Игрок идёт навстречу пасу, при защите подбирается ближайший. Удары проще направлять.</small></span><input id="assist" type="checkbox" '+(state.config.assist?'checked':'')+'></label><h2>Клавиатура</h2><p>Нажми на назначение, затем на нужную клавишу. Настройки сохраняются в этом браузере.</p>'+
  Object.entries(C.actions).map(([a,l])=>'<div class="bindRow"><span>'+l+'</span><button type="button" class="outline bindKey" data-bind="'+a+'" aria-label="'+l+': '+esc(keyText(a))+'">'+keyCaps(a)+'</button></div>').join('')+
  '<div class="panelActions"><button type="button" class="outline" id="resetKeys">Сбросить клавиши</button></div></div>';
 }
@@ -35,14 +35,15 @@ function cardHtml(c,desc=''){return '<article class="futcard" data-rarity="'+c.r
 function switchTab(t){
  if(m)quit();tab=t;
  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
- $('hero').hidden=t!=='play';render();
+ $('hero').hidden=t!=='play';render();window.scrollTo(0,0);
 }
 function render(){
  save();
  const p=$('page'),cfg=state.config;
+ document.querySelector('.shell').dataset.screen=tab;
+ const captions={play:['ПРЯМОЙ ЭФИР',M.stadiums[cfg.stadium].name],squad:['ТАКТИЧЕСКАЯ ЗОНА',M.teams[cfg.home].name+' · '+M.shapes[cfg.shape].name],kit:['ЭКИПИРОВКА',state.kit.club],club:['КЛУБНАЯ ВИТРИНА','Трофеи и коллекция'],settings:['ТРЕНИРОВОЧНЫЙ ЗАЛ','Твой стиль игры']};
+ $('sceneType').textContent=captions[tab][0];$('sceneTitle').textContent=captions[tab][1];
  if(tab==='play'){
- const s=M.stadiums[cfg.stadium];
- $('heroStadium').textContent=s.name;$('hero').style.borderColor=s.accent+'75';
  p.innerHTML=title('Выбери режим','Три режима · оригинальные клубы')+
  '<div class="modeGrid">'+[
   ['quick','Быстрый матч','Один матч против ИИ. Настрой команды, сложность и арену.'],
@@ -84,7 +85,7 @@ function render(){
  '<label>Дополнительный цвет<input type="color" data-kit="second" value="'+k.second+'"></label>'+
  '<label>Рисунок<select data-kit="pattern">'+[['plain','Однотонная'],['stripe','Полоса'],['split','Пополам'],['hoops','Горизонтальные полосы']].map(([x,l])=>'<option value="'+x+'"'+(x===k.pattern?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
  '<label>На поле<select data-kit="enabled"><option value="yes"'+(k.enabled?' selected':'')+'>Своя форма</option><option value="no"'+(!k.enabled?' selected':'')+'>Исходная форма клуба</option></select></label></div><div class="panelActions"><button class="primary" id="kitApply">Применить свою форму</button></div></div>'+
- '<div class="box"><h2 id="kitName">'+esc(k.club)+'</h2><div class="shirtWrap"><div class="shirt" data-pattern="'+k.pattern+'" style="--shirt:'+k.main+';--stripe:'+k.second+'"><span>'+k.number+'</span></div></div><p>'+(['plain','stripe','split','hoops'].includes(k.pattern)?'Предпросмотр комплекта':'Комплект')+'. Смена рисунка и цветов сразу применяется к 3D-моделям, когда выбрана своя форма.</p></div></div>';
+ '<div class="box kitNote"><span class="kick">3D-ПРИМЕРОЧНАЯ</span><h2 id="kitName">'+esc(k.club)+'</h2><p>Справа вращается капитан в выбранной форме. Цвета и рисунок меняются сразу в 3D.</p></div></div>';
  }
 }
 function formation(shape){
@@ -109,18 +110,30 @@ function start(){
  if(cup)baseConfig.away=cup.round===0?cup.foe:cup.final;
  if(mode==='practice')baseConfig.diff=0;
  m=M.create(baseConfig);held.clear();touch.clear();shootAt=null;lastHud=0;lastDraw=0;lastTick=performance.now();
- $('menu').hidden=true;$('match').hidden=false;$('same1').textContent=m.home.abbr;$('same2').textContent=m.away.abbr;$('same1').style.background=m.home.home;$('same2').style.background=m.awayColor;
+ document.body.classList.add('inMatch');$('menu').hidden=true;$('match').hidden=false;$('same1').textContent=m.home.abbr;$('same2').textContent=m.away.abbr;$('same1').style.background=m.home.home;$('same2').style.background=m.awayColor;
  $('matchArena').textContent=m.arena.name+(cup?' · '+(cup.round?'Финал':'Полуфинал'):'');
  fit();window.scrollTo(0,0);hud();game.render(m,false,performance.now());
 }
-function quit(){m=null;shootAt=null;held.clear();touch.clear();$('match').hidden=true;$('menu').hidden=false;render();window.scrollTo(0,0);}
+function quit(){document.body.classList.remove('inMatch');m=null;shootAt=null;held.clear();touch.clear();$('match').hidden=true;$('menu').hidden=false;render();window.scrollTo(0,0);}
 function fit(){
- const c=$('field'),n=$('pitchBox').clientWidth;
- if(!n)return;
- let w=Math.min(735,n*1.03),h=n<540?w*.70:w*.55;
- w=Math.round(w);h=Math.round(h);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+ for(const id of ['field','preview']){
+  const c=$(id);if(!c.clientWidth||!c.clientHeight)continue;
+  const scale=Math.min(1.34,window.devicePixelRatio||1,1740/c.clientWidth,1120/c.clientHeight);
+  const w=Math.round(c.clientWidth*scale),h=Math.round(c.clientHeight*scale);
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+ }
 }
-new ResizeObserver(fit).observe($('pitchBox'));
+const ro=new ResizeObserver(fit);ro.observe($('pitchBox'));ro.observe(document.querySelector('.world'));window.addEventListener('resize',fit);
+async function full(){
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();return;}
+  if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();return;}
+  if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen();return;}
+ }catch{}
+ toast('Игра уже занимает всё окно. Для режима без панели браузера открой её с домашнего экрана.');
+}
+$('fullscreen').onclick=$('matchFull').onclick=full;
+document.addEventListener('fullscreenchange',()=>{for(const id of ['fullscreen','matchFull']){$(id).title=document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран';$(id).setAttribute('aria-label',$(id).title);}fit();});
 function timeStr(){
  if(m.mode==='practice'){const e=Math.floor(m.elapsed);return String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0');}
  const e=Math.floor(m.elapsed/m.cfg.duration*90*60);return String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0');
@@ -207,10 +220,11 @@ $('page').addEventListener('click',e=>{
 });
 $('page').addEventListener('change',e=>{
  const t=e.target,d=t.dataset,val=t.value;
+ if(t.id==='assist'){state.config.assist=t.checked;save();}
  if(d.conf){const n=Number(val);state.config[d.conf]=n;if(state.config.home===state.config.away){if(d.conf==='home')state.config.away=(n+1)%6;else state.config.home=(n+1)%6;}render();}
  if(d.order){const a=Number(d.order),next=Number(val),b=state.squad.indexOf(next),old=state.squad[a];if(a>0&&b>0){state.squad[a]=next;state.squad[b]=old;render();toast('Состав обновлён');}}
  if(d.slot!==undefined){M.equip(state,Number(d.slot),val||null);render();}
- if(d.kit){const k=state.kit;if(d.kit==='enabled')k.enabled=val==='yes';else if(d.kit==='number')k.number=M.clamp(Number(val)||9,1,99);else if(d.kit==='club')k.club=val.trim().slice(0,22)||'Мой клуб';else k[d.kit]=val;const f=$('page').querySelector('.shirt');f.dataset.pattern=k.pattern;f.style.setProperty('--shirt',k.main);f.style.setProperty('--stripe',k.second);f.firstElementChild.textContent=k.number;$('kitName').textContent=k.club;save();}
+ if(d.kit){const k=state.kit;if(d.kit==='enabled')k.enabled=val==='yes';else if(d.kit==='number')k.number=M.clamp(Number(val)||9,1,99);else if(d.kit==='club')k.club=val.trim().slice(0,22)||'Мой клуб';else k[d.kit]=val;$('sceneTitle').textContent=k.club;$('kitName').textContent=k.club;save();}
 });
 document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)switchTab(b.dataset.tab);});
 $('home').onclick=()=>m?paused():switchTab('play');$('pause').onclick=paused;$('help').onclick=help;
@@ -218,18 +232,18 @@ $('sound').onclick=()=>{muted=!muted;$('sound').setAttribute('aria-pressed',Stri
 $('dialog').addEventListener('cancel',e=>{if(capturing!==null||$('dialog').dataset.stop==='1'){e.preventDefault();return;}if(m)m.paused=false;});
 $('dialog').addEventListener('close',()=>{if(m?.paused)m.paused=false;});
 function frame(t){
- const dt=Math.min(.06,(t-lastTick)/1000);lastTick=t;
+ const dt=Math.min(.10,Math.max(0,(t-lastTick)/1000));lastTick=t;
  if(m&&!document.hidden){
-  if(!m.ended){const a=m.score[0]+m.score[1];M.tick(m,dt,inputs());if(a!==m.score[0]+m.score[1])beep('goal');}
-  if(t-lastDraw>30){lastDraw=t;game.render(m,false,t);}
+  if(!m.ended){const a=m.score[0]+m.score[1];const n=Math.max(1,Math.ceil(dt*120)), move=inputs();for(let i=0;i<n;i++)M.tick(m,dt/n,move);if(a!==m.score[0]+m.score[1])beep('goal');}
+  if(t-lastDraw>13){lastDraw=t;game.render(m,false,t);}
   if(t-lastHud>74){lastHud=t;hud();}
   if(m.ended)end();
- }else if(!m&&tab==='play'&&!document.hidden&&t-lastDraw>90){
-  lastDraw=t;const cfg=state.config,k=cfg.stadium+':'+cfg.home+':'+cfg.away+':'+JSON.stringify(state.kit);
-  if(k!==previewKey){previewKey=k;prev=M.create({...cfg,kit:state.kit,mode:'practice'});prev.players[4].x=0;prev.players[8].x=9;prev.ball.x=1;prev.ball.z=0;}
-  prev.t=t/1000;preview.render(prev,true,t);
+ }else if(!m&&!document.hidden&&t-lastDraw>29){
+  lastDraw=t;const cfg=state.config,k=tab+':'+JSON.stringify(cfg)+':'+JSON.stringify(state.kit)+':'+state.squad.join(',');
+  if(k!==previewKey){previewKey=k;prev=M.create({...cfg,squad:state.squad,kit:{...state.kit,enabled:tab==='kit'||state.kit.enabled},mode:'practice'});prev.players[4].x=0;prev.players[8].x=9;prev.ball.x=1;prev.ball.z=0;}
+  prev.t=t/1000;preview.render(prev,true,t,tab);
  }
  requestAnimationFrame(frame);
 }
-updateHints();render();requestAnimationFrame(frame);
+updateHints();render();fit();requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
