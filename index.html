@@ -3,8 +3,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111827"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Пиксельная лига — браузерный футбол 3×3, 5×5 и 7×7 в настоящем 3D.">
-<title>Пиксельная лига 3D · Футбол 3×3, 5×5 и 7×7</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=10">
-<link rel="stylesheet" href="career.css?v=10"><link rel="stylesheet" href="shootout.css?v=10"></head><body>
+<title>Пиксельная лига 3D · Футбол 3×3, 5×5 и 7×7</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="career.css?v=11"><link rel="stylesheet" href="shootout.css?v=11"></head><body>
 <div class="shell" data-screen="play">
 <div class="world" aria-hidden="true"><canvas id="preview" width="1280" height="720"></canvas><div class="worldShade"></div></div>
 <div class="sceneTag" aria-hidden="true"><small id="sceneType">ПРЯМОЙ ЭФИР</small><strong id="sceneTitle">Крыши мегаполиса</strong><span>● LIVE 3D</span></div>
@@ -21,7 +21,7 @@
  <button data-tab="settings" aria-pressed="false"><i>05</i>Настройки</button>
 </nav>
 <div id="hero" class="hero">
- <div class="hero-copy"><span class="index">СЕЗОН 06 / 3D</span><h1>Путь<br><em>на вершину.</em></h1><p>Футбол 3 × 3, 5 × 5 и 7 × 7.</p><div class="hero-actions"><button class="primary" id="instant">Быстрый матч</button></div></div>
+ <div class="hero-copy"><span class="index">СЕЗОН 06 / 3D</span><h1>Путь<br><em>на вершину.</em></h1><p>Футбол 3 × 3, 5 × 5 и 7 × 7.</p><span id="broadcastEdition" class="broadcastEdition" data-no-translate>ОБНОВЛЕНИЕ 11 / ЭФИР</span><div class="hero-actions"><button class="primary" id="instant">Быстрый матч</button></div></div>
 
 </div>
 <section id="page" class="page" aria-label="Настройки и режимы"></section>
@@ -32,11 +32,11 @@
  <div class="pitchCanvas" id="pitchBox"><canvas id="field" width="720" height="414" aria-label="Футбольное поле 3D"></canvas><div id="banner" class="goalBanner" role="status" hidden></div></div>
  <aside id="shootoutBoard" aria-label="Табло серии пенальти" hidden></aside>
  <div id="keeperControls" hidden><button type="button" class="outline" data-dive="-1">Влево</button><button type="button" class="outline" data-dive="0">Центр</button><button type="button" class="outline" data-dive="1">Вправо</button></div>
- <div class="fieldBar"><div class="playerHud"><span id="player"></span><span id="possession"></span></div><canvas id="radar" width="125" height="68" aria-label="Мини-карта поля"></canvas><div class="charge"><span>СИЛА УДАРА</span><progress id="power" max="1" value="0"></progress></div></div>
+ <div class="fieldBar"><div class="playerHud"><span id="player"></span><span id="possession"></span><div class="staminaTrack"><progress id="stamina" max="1" value="1" aria-label="Выносливость" title="Выносливость"></progress></div></div><canvas id="radar" width="125" height="68" aria-label="Мини-карта поля"></canvas><div class="charge"><span>СИЛА УДАРА</span><progress id="power" max="1" value="0"></progress></div></div>
  <div class="desktopKeys" id="desktopKeys"></div><div class="drillHint">Стрелки для прицеливания · удерживай кнопку удара для силы</div>
  <div class="touch"><div class="dpad" aria-label="Движение"><button data-held="up" aria-label="Вверх">↑</button><button data-held="left" aria-label="Влево">←</button><button data-held="down" aria-label="Вниз">↓</button><button data-held="right" aria-label="Вправо">→</button></div><div class="touch-actions"><button data-act="switch">Смена</button><button data-act="pass">Пас / отбор</button><button data-act="through">Пас вразрез</button><button data-act="cross">Навес</button><button data-act="slide">Подкат</button><button data-act="shot" class="primary">Удар</button><button data-held="run">Рывок</button></div></div>
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="dialog"><div id="dialogContent"></div><div id="dialogActions" class="dialogActions"></div></dialog>
-</div><script src="controls.js?v=10"></script><script src="locale.js?v=10"></script><script src="roster.js?v=10"></script><script src="arena-art.js?v=10"></script><script src="objectives.js?v=10"></script><script src="season.js?v=10"></script><script src="shootout.js?v=10"></script><script src="player-stats.js?v=10"></script><script src="model.js?v=10"></script><script src="render.js?v=10"></script><script src="portraits.js?v=10"></script><script src="music.js?v=10"></script><script src="release-ui.js?v=10"></script><script src="career.js?v=10"></script><script src="career-ui.js?v=10"></script><script src="app.js?v=10"></script>
+</div><script src="controls.js?v=11"></script><script src="locale.js?v=11"></script><script src="roster.js?v=11"></script><script src="arena-art.js?v=11"></script><script src="objectives.js?v=11"></script><script src="season.js?v=11"></script><script src="shootout.js?v=11"></script><script src="player-stats.js?v=11"></script><script src="model.js?v=11"></script><script src="render.js?v=11"></script><script src="portraits.js?v=11"></script><script src="music.js?v=11"></script><script src="release-ui.js?v=11"></script><script src="career.js?v=11"></script><script src="career-ui.js?v=11"></script><script src="app.js?v=11"></script>
 </body></html>

@@ -298,7 +298,7 @@
  const ratingBands=Object.freeze({
   '72–76':Object.freeze([72,76]),'77–82':Object.freeze([77,82]),'83–86':Object.freeze([83,86]),
   '84–87':Object.freeze([84,87]),'88–91':Object.freeze([88,91]),
-  '92–95':Object.freeze([92,95]),'92–93':Object.freeze([92,93]),'94–96':Object.freeze([94,96]),
+  '92–94':Object.freeze([92,94]),'92–95':Object.freeze([92,95]),'92–93':Object.freeze([92,93]),'94–96':Object.freeze([94,96]),
   '49–69':Object.freeze([49,69]),'70–79':Object.freeze([70,79]),'80–84':Object.freeze([80,84]),
   '85–89':Object.freeze([85,89]),'90–94':Object.freeze([90,94]),'95–96':Object.freeze([95,96])
  });
@@ -320,6 +320,29 @@
   return definition('bulk'+count,'Большой набор · '+count,'Bulk Pack · '+count,price,count,odds,
    {ratingPack:true,bulk:true,highOdds});
  }
+ const realPlayersSource='https://www.fifa.com/en/articles/voting-open-mens-11';
+ const realPlayersSources=Object.freeze([realPlayersSource,'https://www.fifa.com/en/the-best-fifa-football-awards/2025/articles/voting-closed']);
+ // Name, nationality and broad position from FIFA's 2025 nominee lists.
+ // Overall, play style, attributes and portraits are original game designs.
+ const realPlayerRows=[
+  ['donnarumma','Джанлуиджи Доннарумма','Gianluigi Donnarumma','IT','ВР',90,'shotstopper'],
+  ['courtois','Тибо Куртуа','Thibaut Courtois','BE','ВР',90,'safepair'],
+  ['alisson','Алисон Бекер','Alisson Becker','BR','ВР',88,'sweeper'],
+  ['van-dijk','Вирджил ван Дейк','Virgil van Dijk','NL','ЗЩ',90,'enforcer'],
+  ['hakimi','Ашраф Хакими','Achraf Hakimi','MA','ЗЩ',89,'fullback'],
+  ['pacho','Вильян Пачо','Willian Pacho','EC','ЗЩ',86,'reader'],
+  ['nuno-mendes','Нуну Мендеш','Nuno Mendes','PT','ЗЩ',88,'fullback'],
+  ['bellingham','Джуд Беллингем','Jude Bellingham','GB','ПЗ',91,'engine'],
+  ['pedri','Педри','Pedri','ES','ПЗ',90,'orchestrator'],
+  ['vitinha','Витинья','Vitinha','PT','ПЗ',89,'orchestrator'],
+  ['palmer','Коул Палмер','Cole Palmer','GB','ПЗ',88,'artist'],
+  ['yamal','Ламин Ямаль','Lamine Yamal','ES','НП',91,'artist'],
+  ['dembele','Усман Дембеле','Ousmane Dembélé','FR','НП',92,'speedster'],
+  ['mbappe','Килиан Мбаппе','Kylian Mbappé','FR','НП',93,'speedster'],
+  ['kane','Харри Кейн','Harry Kane','GB','НП',90,'poacher'],
+  ['salah','Мохамед Салах','Mohamed Salah','EG','НП',91,'secondstriker'],
+  ['raphinha','Рафинья','Raphinha','BR','НП',90,'secondstriker']
+ ];
  const staticPacks=Object.freeze({
   starter:definition('starter','Стартовый','Starter',0,4,{bronze:.7,silver:.3},{once:true}),
   bronze:definition('bronze','Бронзовый','Bronze',90,3,{bronze:.72,silver:.28}),
@@ -341,7 +364,9 @@
   bulk50:bulkPack(50,2900,.230,.025,.0028,.00030,.00002),
   bulk60:bulkPack(60,3450,.244,.029,.0031,.00036,.00003),
   bulk70:bulkPack(70,4050,.252,.037,.0038,.00045,.00004),
-  bulk100:bulkPack(100,5600,.270,.043,.0045,.00055,.00006)
+  bulk100:bulkPack(100,5600,.270,.043,.0045,.00055,.00006),
+  worldStars:definition('worldStars','Мировые звёзды','World Stars',1850,1,{'84–87':.20,'88–91':.72,'92–94':.08},
+   {ratingPack:true,realOnly:true,color:'#67c9eb',tone:'world-stars'})
  });
  function dailyPack(date=new Date()){
   const timestamp=+new Date(date), day=Math.floor((Number.isFinite(timestamp)?timestamp:Date.now())/86400000);
@@ -401,6 +426,16 @@
   return profile({...card,tier,rarity:ruTier[tier],rarityEn:enTier[tier],
    ...(theme?{seriesId:theme.id,seriesColor:theme.color,seriesTone:theme.tone}:{})},card.rate);
  }
+ const realPlayers=Object.freeze(realPlayerRows.map(([slug,name,nameEn,nation,role,rate,style],i)=>{
+  const id='real-'+slug, card=academyProfile(id,name,role,rate,i);
+  const archetype=archetypes[role].find(x=>x.id===style);
+  const group=role==='ВР'?keeperKeys:statKeys;
+  const values=archetype?Object.fromEntries(group.map((key,j)=>[key,bounded(rate+archetype.bias[j]+pick(id,'world-form:'+key,9)-4,1,99)])):{};
+  return Object.freeze(make({...card,...(role==='ВР'?{gk:values}:values),id,name,nameEn,nation,role,rate,real:true,
+   series:'Мировые звёзды',seriesEn:'World Stars',seriesTone:'world-stars',seriesColor:'#67c9eb',
+   archetype:archetype?.id||card.archetype,archetypeName:archetype?.name||card.archetypeName,
+   archetypeNameEn:archetype?.nameEn||card.archetypeNameEn},rate>=88?'elite':'gold'));
+ }));
  function extend(original=[]){
   const base=original.map(c=>make(c,tierFor[c.rarity]||c.tier||'gold')),used=new Set(base.map(c=>c.name));
   const counts={bronze:28,silver:28,gold:24,elite:14};
@@ -490,7 +525,7 @@
      series:series[theme].name,seriesEn:series[theme].nameEn,skills:Math.min(5,c.skills+(theme==='aurora'?1:0)),weak:Math.min(5,c.weak+1)},'promo'));
    }
   }
-  return base;
+  return [...base,...realPlayers];
  }
  function roll(rng){
   const x=Number(rng());
@@ -507,6 +542,7 @@
   const pools=Object.fromEntries(Object.keys(p.odds).map(t=>{
    const range=ratingBands[t];
    return [t,cards.filter(c=>{
+    if(Boolean(p.realOnly)!==Boolean(c.real))return false;
     if(p.role&&c.role!==p.role)return false;
     if(range)return c.tier!=='promo'&&!c.chase&&c.rate>=range[0]&&c.rate<=range[1];
     if(t==='icon')return c.chase===true;
@@ -548,7 +584,7 @@
   if(!challenge||!Array.isArray(ids)||ids.length!==challenge.count||new Set(ids).size!==ids.length||!Array.isArray(state?.owned)||!Array.isArray(cards))return null;
   const byId=new Map(cards.map(c=>[c.id,c])),selected=ids.map(id=>byId.get(id));
   if(!selected.every(card=>isChallengeEligible(state,id,card))||challenge.choose&&!challenge.choose(selected))return null;
-  const reward=cards.filter(c=>c.tier===challenge.rewardTier&&!c.chase&&(!challenge.rewardRoles||challenge.rewardRoles.includes(c.role))),owned=new Set(state.owned);
+  const reward=cards.filter(c=>c.tier===challenge.rewardTier&&!c.chase&&!c.real&&(!challenge.rewardRoles||challenge.rewardRoles.includes(c.role))),owned=new Set(state.owned);
   const candidates=reward.filter(c=>!owned.has(c.id)),pool=candidates.length?candidates:reward;
   if(!pool.length)return null;
   const card=pool[Math.floor(roll(rng)*pool.length)],used=new Set(ids);
@@ -570,5 +606,5 @@
   state.redeemedCodes=[...new Set(already),cleaned];if(cleaned===code)state.testRedeemed=true;
   state.coins+=promoCodes[cleaned];return true;
  }
- return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,detailGroups,detailedStats,detailValue,summarizeDetails,ratingFromDetails,bench,extend,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
+ return Object.freeze({profile,statKeys,keeperKeys,rating,roleFit,onRole,detailGroups,detailedStats,detailValue,summarizeDetails,ratingFromDetails,bench,extend,realPlayers,realPlayersSource,realPlayersSources,nations,nationInfo,nationLabel,series,packs,getPack,dailyPack,ratingBands,oddsLabel,openPack,challenges,exchangeChallenge,isChallengeEligible,exchange,redeem,promoCodes,code,testCoins,roles,translit});
 });

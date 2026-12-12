@@ -288,3 +288,29 @@ test('high-rated and custom reward profiles stay exact, with near-cap variation'
  const keeper=roster.onRole(reward,'ВР');
  assert.equal(roster.summarizeDetails(roster.detailedStats(keeper),keeper.role).rate,keeper.rate);
 });
+
+test('real footballers use stable IDs and original, internally consistent game attributes',()=>{
+ const stars=roster.realPlayers;
+ assert.equal(stars.length,17);
+ assert.equal(new Set(stars.map(c=>c.id)).size,17);
+ for(const c of stars){
+  assert.match(c.id,/^real-/);assert(c.real);assert(c.nameEn);
+  assert(catalog.find(x=>x.id===c.id)===c);
+  assert.equal(roster.ratingFromDetails(c),c.rate);
+ }
+ assert.equal(stars.find(x=>x.id==='real-mbappe').nation,'FR');
+ assert(stars.filter(x=>x.role==='ВР').length>=2);
+ assert.match(roster.realPlayersSource,/^https:\/\/www\.fifa\.com\//);
+});
+test('world stars pack is isolated from ordinary pulls and costs coins exactly',()=>{
+ const bands=[.10,.50,.96],expected=[[84,87],[88,91],[92,94]];
+ for(const [i,roll] of bands.entries()){
+  const s=game(2000),items=roster.openPack(s,'worldStars',catalog,()=>roll),[lo,hi]=expected[i];
+  assert.equal(items.length,1);assert.equal(s.coins,150);
+  assert(items.every(x=>x.card.real&&x.card.rate>=lo&&x.card.rate<=hi));
+ }
+ for(const pack of ['gold','elite','rated88','promo','bulk100']){
+  const s=game(20000),items=roster.openPack(s,pack,catalog,()=>.93);
+  assert(items.every(x=>!x.card.real),pack);
+ }
+});

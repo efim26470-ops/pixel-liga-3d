@@ -133,3 +133,39 @@ test('putting an out-of-position player on the pitch applies the displayed effec
  assert.equal(p.role,'ЗЩ');assert.equal(p.native.role,'НП');assert(p.rate<p.native.rate);
  assert.equal(q.role,'НП');assert(q.rate<q.native.rate);
 });
+
+test('sprint stamina is individual, drains under sustained load, and recovers at rest',()=>{
+ const match=L.create({mode:'quick'},()=>.5),p=match.players[match.active],other=match.players.find(q=>q!==p);
+ const mid=L.workRate(p,4,1);
+ assert.ok(p.stamina<.75&&p.stamina>.12);
+ assert.ok(mid<1&&mid>.62);
+ assert.equal(other.stamina,1);
+ L.workRate(p,10,0);
+ assert.equal(p.stamina,1);
+});
+test('pressure reflects nearby defenders, not teammates or a sent-off opponent',()=>{
+ const m=L.create({},()=>.5),p=m.players[m.active];p.x=0;p.z=0;p.dir=0;
+ for(const q of m.players)if(q!==p){q.x=17;q.z=10;}
+ assert.equal(L.pressureOn(m,p),0);
+ const d=m.players.find(q=>q.side!==p.side&&!q.gk);
+ d.x=1;d.z=0;
+ assert.ok(L.pressureOn(m,p)>.65);
+ d.sentOff=true;assert.equal(L.pressureOn(m,p),0);
+});
+test('sideline restarts keep distant players in position and assign a nearby taker',()=>{
+ const m=L.create({},rnd);
+ const p=m.players.find(q=>q.side===0&&!q.gk);
+ p.x=5;p.z=21;
+ const far=m.players.find(q=>q.side===1&&q.gk);far.x=36;far.z=-2;
+ L.reset(m,0,{x:6,z:23},'АУТ',1);
+ assert.equal(m.ball.owner,p.id);assert.equal(p.z,23);
+ assert.equal(far.x,36);assert.equal(far.z,-2);
+});
+test('World Stars 5v5 uses ten real players and never changes club progress',()=>{
+ const s=L.initial(),m=L.create({mode:'stars',format:7,duration:1},rnd);
+ assert.equal(m.n,5);assert.equal(new Set(m.players.map(p=>p.native.id)).size,10);
+ assert.ok(m.players.every(p=>p.native.id.startsWith('real-')));
+ assert.ok(m.players.some(p=>p.native.id==='real-mbappe'));
+ assert.ok(m.players.some(p=>p.native.id==='real-yamal'));
+ adv(m,260);assert.equal(m.ended,true);assert.equal(L.result(s,m),0);assert.equal(s.stats.games,0);
+});

@@ -629,3 +629,29 @@ body .shell .arenaCard p,body .shell .modeCard span:last-child{color:#c3d1c9}
 .bioSeason dt{font-size:.77rem;line-height:1.2;color:#b8d0d5}
 .bioSeason dd{margin:3px 0 0;font-weight:840;font-size:1.24rem;color:#e3ffa3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .scorerList small{font-size:.81em;color:#a6c4be}
+
+/* Broadcast package: club colour cues, flat high-contrast type, no copied marks. */
+.broadcastEdition{display:inline-flex;align-items:center;gap:8px;margin-top:12px;color:#c1dfce;font:700 10px var(--mono);letter-spacing:.13em}
+.broadcastEdition::before{content:'';width:14px;height:2px;background:#a0fca9;box-shadow:0 0 11px #a0fca984}
+body .shell .match-head{background:#10181aeb;border:0;border-left:3px solid #a1ffa8;border-radius:2px;box-shadow:0 4px 19px #0710097d;gap:7px;padding:4px 7px}
+body .shell .scoreline{gap:0;align-items:stretch}
+body .shell .scoreline>span{display:flex;align-items:center;justify-content:center;position:relative;min-width:52px;padding:3px 6px 5px;color:#f5fff7;background:#1f3031;border-radius:0}
+body .shell .scoreline>span::after{content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--team,#a1ffa8)}
+body .shell .scoreline>strong{display:grid;place-items:center;min-width:58px;background:#e6f4ea;color:#14251e;font-size:19px;padding:0 7px;line-height:1}
+body .shell .match-head #clock{color:#d8f6df;font-size:13px;font-variant-numeric:tabular-nums;padding-inline:3px}
+body .shell .match-head #matchArena{font-size:10px;color:#becdc8;letter-spacing:.035em}
+body .shell .match-head .liveBadge{color:#b7f9c4;font-size:9px}
+body .shell .playerHud,body .shell .charge{border:0;border-radius:2px;background:#0d1919e8;box-shadow:0 4px 18px #0005}
+body .shell .playerHud{min-width:min(142px,28vw);padding-bottom:5px;border-bottom:1px solid #a2ed9e4f}
+body .shell .playerHud #player{font-weight:860;font-size:12px;line-height:1.15}
+body .shell .playerHud #possession{color:#afc7c1;font-size:8px;line-height:1.2}
+.staminaTrack{margin-top:5px}
+.staminaTrack progress{display:block;width:100%;height:4px;border:0;border-radius:0;background:#435552;appearance:none;accent-color:#a1ffa8}
+.staminaTrack progress::-webkit-progress-bar{background:#435552}
+.staminaTrack progress::-webkit-progress-value{background:#a1ffa8}
+.staminaTrack progress::-moz-progress-bar{background:#a1ffa8}
+.staminaTrack progress.low::-webkit-progress-value{background:#efaf6f}
+.staminaTrack progress.low::-moz-progress-bar{background:#efaf6f}
+.isDrill .staminaTrack{display:none}
+@media(max-width:650px){body .shell .match-head{gap:5px}body .shell .scoreline>span{min-width:42px;padding-inline:4px}body .shell .scoreline>strong{min-width:50px}body .shell .playerHud #player{font-size:11px}}
+body .shell .scoreline>span>span{color:#f2faef;background:none;padding:0}
